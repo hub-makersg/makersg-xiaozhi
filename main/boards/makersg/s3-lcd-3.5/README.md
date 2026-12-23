@@ -19,6 +19,8 @@ Mã viết tiếp từ `main/boards/quandong/esp32-s3-qspi-3.5` (78/xiaozhi-esp3
 |---|---|---|
 | 24/12/2026 | mã khởi đầu | chưa build, chưa nạp lên bo |
 | 24/12/2026 | cả hai bản, thêm LED, đo pin, cảm ứng lỗi không treo máy | chưa build (máy chưa có ESP-IDF 6), chưa nạp lên bo. Riêng file board biên dịch được bằng trình biên dịch của ESP-IDF 5.5.1, không có cảnh báo |
+| 24/12/2026 | `s3-lcd-3.5-touch`, tiếng Việt | build được bằng ESP-IDF 6.1.1, không có cảnh báo biên dịch. `xiaozhi.bin` 2.766.864 byte, phân vùng ứng dụng còn trống 33%. Chưa nạp lên bo |
+| 24/12/2026 | `s3-lcd-3.5`, tiếng Việt | build được bằng ESP-IDF 6.1.1, không có cảnh báo biên dịch. `xiaozhi.bin` 2.765.360 byte, phân vùng ứng dụng còn trống 33%. Chưa nạp lên bo |
 
 ## Bảng chân
 
@@ -67,7 +69,7 @@ Repo gốc có hai board cho cùng bo này, đặt khác nhau:
 
 **Chuỗi khởi tạo: chọn bản quandong.** Bản này mới hơn. Tác giả ghi số cũ trong chú thích bên cạnh số mới, và số cũ khớp với bản `lcdwiki-es3c35p`. Chín lệnh khác nhau là `0x70`, `0x86`, `0x90` đến `0x93`, `0x96`, `0x97`, `0xBA`. Không có tài liệu nào nói lý do đổi, nên phải nhìn trên bo thật. Bản MakerSG 2.0.4 dùng chuỗi cũ.
 
-**Thứ tự màu: `RGB`.** Hai board gốc khai `BGR` nhưng không có tác dụng: chuỗi khởi tạo gửi `0x36 = 0x00` và driver (đã xem 2.0.2 và 2.1.0) lấy số này đè lên. Khai `RGB` cho khớp với thứ thực sự gửi tới màn. Log có dòng cảnh báo `The 36h command has been used` và `The 3Ah command has been used`, đây là chuyện bình thường.
+**Thứ tự màu: `RGB`.** Hai board gốc khai `BGR` nhưng không có tác dụng: chuỗi khởi tạo gửi `0x36 = 0x00` và driver (đã xem 2.0.2, 2.1.0 và 2.1.1; bản build dùng 2.1.1) lấy số này đè lên. Khai `RGB` cho khớp với thứ thực sự gửi tới màn. Log có dòng cảnh báo `The 36h command has been used` và `The 3Ah command has been used`, đây là chuyện bình thường.
 
 ST77922 không đổi được trục X/Y, nên firmware chỉ chạy màn dọc.
 
@@ -95,7 +97,7 @@ powershell -File scripts\makersg_build.ps1 -Board makersg/s3-lcd-3.5 -Name s3-lc
 powershell -File scripts\makersg_build.ps1 -Board makersg/s3-lcd-3.5 -Name s3-lcd-3.5
 ```
 
-Cần ESP-IDF 6.0.1 trở lên, xem [BUILD.md](../../../../docs/makersg/BUILD.md). File zip nằm trong `releases\`.
+Cần ESP-IDF 6.0.1 trở lên, xem [BUILD.md](../../../../docs/makersg/BUILD.md). File zip nằm trong `releases\`. Từ đánh thức mặc định là "Hi ESP".
 
 ## Nạp
 
