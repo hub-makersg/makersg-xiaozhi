@@ -19,7 +19,7 @@ Dùng cho nhóm bo LCDWIKI ESP32-32E: E32R28T/E32N28T, E32R35T/E32N35T, E32R40T/
 
 ## Nguồn thông tin
 
-Trang bo và sơ đồ nguyên lý trên LCDWIKI, đọc ngày 24/12/2026: [2.8"](https://www.lcdwiki.com/2.8inch_ESP32-32E_Display), [3.5"](https://www.lcdwiki.com/3.5inch_ESP32-32E_Display), [4.0"](https://www.lcdwiki.com/4.0inch_ESP32-32E_Display). Ba trang ghi ESP32-D0WD-V3, 520 KB SRAM, 4 MB flash; không ghi PSRAM hay mic. Các con số dưới đây lấy từ tài liệu hoặc tính ra, không phải số đo.
+Trang bo và sơ đồ nguyên lý trên LCDWIKI, đọc ngày 24/12/2026: [2.8"](https://www.lcdwiki.com/2.8inch_ESP32-32E_Display), [3.5"](https://www.lcdwiki.com/3.5inch_ESP32-32E_Display), [4.0"](https://www.lcdwiki.com/4.0inch_ESP32-32E_Display). Ba trang ghi ESP32-D0WD-V3, 520 KB SRAM, 4 MB flash; không ghi PSRAM hay mic. Các con số dưới đây lấy từ tài liệu hoặc tính ra, không phải số đo; riêng bảng dung lượng ứng dụng lấy từ log build.
 
 ## Bảng chân
 
@@ -107,7 +107,20 @@ Board gần nhất là `bread-compact-esp32-lcd` (240×240, cũng không PSRAM).
 
 - Màn 320×480 không cần bộ đệm cả khung hình (307.200 byte), vì `SpiLcdDisplay` vẽ từng dải 20 dòng.
 - `CONTRIBUTING.md` ghi một số board không PSRAM chỉ còn khoảng 10–20 KB SRAM khi chạy. Nếu bo rơi vào mức này, 3 KB của bản 3.5"/4.0" là đáng kể. Con số thật của nhóm bo này chưa có.
-- Phân vùng `partitions/v2/4m.csv`: ứng dụng 3.080.192 byte, tài nguyên 1.048.576 byte, không có phân vùng OTA. Độ phân giải màn không làm firmware to thêm; phông 14 px đã đặt sẵn trong `main/CMakeLists.txt` cho board này. Dung lượng thật chỉ biết khi build.
+- Phân vùng `partitions/v2/4m.csv`: ứng dụng 3.080.192 byte, tài nguyên 1.048.576 byte, không có phân vùng OTA. Độ phân giải màn không làm firmware to thêm; phông 14 px đã đặt sẵn trong `main/CMakeLists.txt` cho board này.
+
+Dung lượng ứng dụng (`xiaozhi.bin`) theo log build ngày 24/12/2026, ESP-IDF 6.1.1, ngôn ngữ `vi-VN`, so với phân vùng 3.080.192 byte. Cả 6 bản đều vừa:
+
+| Bản | Ứng dụng (byte) | Đã dùng | Còn trống (byte) | Kết quả |
+|---|---|---|---|---|
+| `esp32-lcd-2.8-touch` | 2.070.608 | 67,2% | 1.009.584 | vừa |
+| `esp32-lcd-2.8` | 2.070.464 | 67,2% | 1.009.728 | vừa |
+| `esp32-lcd-3.5-touch` | 2.070.736 | 67,2% | 1.009.456 | vừa |
+| `esp32-lcd-3.5` | 2.070.576 | 67,2% | 1.009.616 | vừa |
+| `esp32-lcd-4.0-touch` | 2.070.736 | 67,2% | 1.009.456 | vừa |
+| `esp32-lcd-4.0` | 2.070.576 | 67,2% | 1.009.616 | vừa |
+
+Phần tài nguyên (`generated_assets.bin`) là 269.890 byte ở cả 6 bản, vừa phân vùng 1.048.576 byte. RAM tĩnh (`.data` cộng `.bss` trong file map) khoảng 52.750 byte; con số này không cho biết SRAM còn trống khi chạy.
 
 ## Cách build
 
@@ -132,16 +145,13 @@ Cỡ màn được chọn theo tên bản lúc biên dịch, nên phải build b
 
 | Ngày | Bản | Kết quả |
 |---|---|---|
-| 24/12/2026 | mã khởi đầu | chưa build bằng ESP-IDF 6 (máy chưa cài), chưa nạp lên bo |
-
-Đã làm ngày 24/12/2026, không thay cho việc build: biên dịch riêng hai file `.cc` của thư mục này cho chip ESP32 bằng trình biên dịch của ESP-IDF 5.5.1, đủ 6 bản, không có lỗi. Bước này không tạo ra firmware và không cho biết dung lượng hay SRAM.
+| 24/12/2026 | cả 6 bản | build được bằng ESP-IDF 6.1.1, không có cảnh báo biên dịch; **chưa nạp lên bo** |
 
 ### Phải thử trên bo thật
 
-1. Build đủ 6 bản bằng ESP-IDF 6, ghi dung lượng ứng dụng so với 3.080.192 byte.
-2. Mỗi cỡ màn: hướng hình, màu đỏ/xanh có bị đổi chỗ không, có bị âm bản không, đèn nền.
-3. Bo vẫn khởi động và nạp được khi đã cắm mic.
-4. Mic: đủ to, không bị rè; trên 3.5"/4.0" xem điện trở kéo lên của cổng I2C có ảnh hưởng không.
-5. Loa: độ to, tiếng rít của PDM, tiếng "bụp" khi bật và tắt ampli.
-6. SRAM trống thấp nhất trong một cuộc trò chuyện dài, nhất là bản 3.5"/4.0".
-7. Chạm màn: nhận đúng một lần mỗi lần chạm, không tự kích khi màn đang vẽ.
+1. Mỗi cỡ màn: hướng hình, màu đỏ/xanh có bị đổi chỗ không, có bị âm bản không, đèn nền.
+2. Bo vẫn khởi động và nạp được khi đã cắm mic.
+3. Mic: đủ to, không bị rè; trên 3.5"/4.0" xem điện trở kéo lên của cổng I2C có ảnh hưởng không.
+4. Loa: độ to, tiếng rít của PDM, tiếng "bụp" khi bật và tắt ampli.
+5. SRAM trống thấp nhất trong một cuộc trò chuyện dài, nhất là bản 3.5"/4.0".
+6. Chạm màn: nhận đúng một lần mỗi lần chạm, không tự kích khi màn đang vẽ.
