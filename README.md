@@ -1,3 +1,13 @@
+# MakerSG Xiaozhi
+
+Firmware trợ lý giọng nói cho bo màn hình ESP32 2.8", 3.5" và 4", bản tiếng Việt của cộng đồng MakerSG. Dựng trên [78/xiaozhi-esp32](https://github.com/78/xiaozhi-esp32) 2.6.0, giấy phép MIT.
+
+- [Bo hỗ trợ](docs/makersg/PHAN-CUNG.md) · [Cách build](docs/makersg/BUILD.md) · [Nguồn gốc và giấy phép](NOTICE.md)
+
+Phần dưới là README của dự án gốc.
+
+---
+
 # An MCP-based Chatbot
 
 (English | [中文](README_zh.md) | [日本語](README_ja.md))

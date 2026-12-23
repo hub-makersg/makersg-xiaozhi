@@ -1,0 +1,19 @@
+{
+    "manufacturer": "makersg",
+    "type": "makersg-s3-lcd-4.0",
+    "target": "esp32s3",
+    "builds": [
+        {
+            "name": "s3-lcd-4.0-touch",
+            "sdkconfig_append": [
+                "CONFIG_MAKERSG_BOARD_TOUCH=y"
+            ]
+        },
+        {
+            "name": "s3-lcd-4.0",
+            "sdkconfig_append": [
+                "CONFIG_MAKERSG_BOARD_TOUCH=n"
+            ]
+        }
+    ]
+}
