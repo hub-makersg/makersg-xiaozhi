@@ -17,6 +17,7 @@ Mã viết tiếp từ `main/boards/quandong/esp32-s3-spi-4.0` (78/xiaozhi-esp32
 |---|---|---|
 | 24/12/2026 | mã khởi đầu | chưa build, chưa nạp lên bo |
 | 24/12/2026 | cả hai bản, thêm LED, đo pin, cảm ứng lỗi không treo máy | chưa build (máy chưa có ESP-IDF 6), chưa nạp lên bo. File board qua kiểm cú pháp bằng trình biên dịch của ESP-IDF 5.5.1 |
+| 24/12/2026 | cả hai bản, commit `c1108dad`, tiếng Việt | build được bằng ESP-IDF 6.1.1, không có cảnh báo; phân vùng ứng dụng còn trống 33%. Chưa nạp lên bo |
 
 ## Bảng chân
 
@@ -57,6 +58,12 @@ Trang LCDWIKI ghi IO6 là "data out" và IO8 là "data in". Đó là tên tính 
 - Cắm USB mà không lắp pin thì số đo là điện áp của mạch sạc, không có ý nghĩa.
 
 ## Build
+
+Máy xưởng: môi trường ESP-IDF 6.1 cài bằng Python 3.11, còn `python` mặc định là bản khác. Đặt lại đường dẫn trong cùng cửa sổ PowerShell trước khi build:
+
+```
+$env:PATH = "C:\Espressif\tools\idf-python\3.11.2;$env:PATH"
+```
 
 ```
 powershell -File scripts\makersg_build.ps1 -Board makersg/s3-lcd-4.0 -Name s3-lcd-4.0-touch
@@ -99,6 +106,7 @@ Chưa mục nào được thử. Thử xong thì ghi ngày, bản và kết qu�
 | Nhả cảm ứng | Chạm rồi nhả nhiều lần, giữ lâu rồi nhả | không bị kẹt ở trạng thái đang chạm |
 | Thiếu cảm ứng | Rút cáp cảm ứng, chạy bản `-touch` | log có `continuing without touch`, máy chạy bình thường |
 | Bản tắt cảm ứng | Nạp `s3-lcd-4.0` | màn, mic, loa chạy, log không nhắc tới cảm ứng |
+| Từ đánh thức | Gọi "Hi ESP" (mặc định của bản tiếng Việt) | máy chuyển sang nghe |
 | Mic | Nói cách 1 m | nhận đúng câu |
 | Loa | Nghe trả lời ở âm lượng 50% và 100% | rõ, không rè; để ý tiếng xì lúc im lặng vì ampli luôn bật |
 | LED | Xem lúc cài Wi-Fi, đang nghe, đang nói | đổi màu theo trạng thái |
