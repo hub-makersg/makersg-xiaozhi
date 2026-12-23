@@ -1,9 +1,12 @@
-// MakerSG board, derived from main/boards/quandong/esp32-s3-qspi-3.5/esp32-s3-qspi-3.5.cc (78/xiaozhi-esp32, MIT).
+// MakerSG board, derived from main/boards/quandong/esp32-s3-qspi-3.5/esp32-s3-qspi-3.5.cc
+// (78/xiaozhi-esp32, MIT).
+#include "adc_battery_monitor.h"
 #include "application.h"
 #include "button.h"
 #include "codecs/es8311_audio_codec.h"
 #include "config.h"
 #include "display/lcd_display.h"
+#include "led/single_led.h"
 #include "wifi_board.h"
 
 #include <driver/i2c_master.h>
@@ -13,62 +16,165 @@
 #include <esp_lcd_st77922.h>
 #include <esp_log.h>
 #include <esp_lvgl_port.h>
+#include <esp_timer.h>
 #include <lvgl.h>
+
+#include <algorithm>
+#include <cstdlib>
 
 #define TAG "MakersgS3Lcd35Board"
 
-// ---- 电容触摸屏，I2C 地址 0x55 ----
-#define TOUCH_REG_INFO        0x0010
-#define TOUCH_REG_MAX_TOUCHES 0x0009
-#define TOUCH_REG_POINT0      0x0014
-
 static_assert(!DISPLAY_SWAP_XY, "ST77922 does not support swapping the X and Y axes");
 
-static i2c_master_dev_handle_t touch_dev_handle = NULL;
-static uint8_t touch_max_points = 1;
+#if CONFIG_MAKERSG_BOARD_TOUCH
+// Cảm ứng nằm trong ST77922, thanh ghi 16 bit, đọc theo kiểu hỏi vòng từ task LVGL.
+// Lỗi I2C chỉ ghi cảnh báo: màn, loa và mic vẫn phải chạy khi tấm cảm ứng hỏng.
+class St77922Touch {
+public:
+    bool Initialize(i2c_master_bus_handle_t i2c_bus) {
+        gpio_config_t int_cfg = {};
+        int_cfg.pin_bit_mask = 1ULL << TOUCH_INT_PIN;
+        int_cfg.mode = GPIO_MODE_INPUT;
+        int_cfg.pull_up_en = GPIO_PULLUP_ENABLE;
+        gpio_config(&int_cfg);
 
-static esp_err_t touch_i2c_read(uint16_t reg, uint8_t* data, size_t len) {
-    if (touch_dev_handle == NULL)
-        return ESP_FAIL;
-    uint8_t wbuf[2] = {(uint8_t)(reg >> 8), (uint8_t)(reg & 0xFF)};
-    return i2c_master_transmit_receive(touch_dev_handle, wbuf, 2, data, len, 100);
-}
+        gpio_config_t rst_cfg = {};
+        rst_cfg.pin_bit_mask = 1ULL << TOUCH_RST_PIN;
+        rst_cfg.mode = GPIO_MODE_OUTPUT;
+        gpio_config(&rst_cfg);
+        gpio_set_level(TOUCH_RST_PIN, 0);
+        vTaskDelay(pdMS_TO_TICKS(10));
+        gpio_set_level(TOUCH_RST_PIN, 1);
+        vTaskDelay(pdMS_TO_TICKS(100));
 
-static void touchpad_read(lv_indev_t*, lv_indev_data_t* data) {
-    static int16_t last_x = 0, last_y = 0;
-    data->point.x = last_x;
-    data->point.y = last_y;
-    data->state = LV_INDEV_STATE_RELEASED;
-
-    if (touch_dev_handle == NULL)
-        return;
-    uint8_t info;
-    if (touch_i2c_read(TOUCH_REG_INFO, &info, 1) != ESP_OK)
-        return;
-    if (info & 0x08) {
-        uint8_t buf[7 * 5];
-        if (touch_i2c_read(TOUCH_REG_POINT0, buf, 7 * touch_max_points) == ESP_OK) {
-            for (int i = 0; i < touch_max_points; i++) {
-                if (buf[i * 7] & 0x80) {
-                    int16_t x = ((buf[i * 7] & 0x3F) << 8) | buf[i * 7 + 1];
-                    int16_t y = ((buf[i * 7 + 2] & 0x3F) << 8) | buf[i * 7 + 3];
-                    // 抖动小于 4 像素时忽略，避免点击时产生多余滚动
-                    int16_t dx = x - last_x, dy = y - last_y;
-                    if (dx > 3 || dx < -3 || dy > 3 || dy < -3) {
-                        last_x = x;
-                        last_y = y;
-                    }
-                    data->state = LV_INDEV_STATE_PRESSED;
-                    break;
-                }
-            }
+        i2c_device_config_t dev_cfg = {};
+        dev_cfg.dev_addr_length = I2C_ADDR_BIT_LEN_7;
+        dev_cfg.device_address = TOUCH_I2C_ADDR;
+        dev_cfg.scl_speed_hz = 400000;
+        esp_err_t err = i2c_master_bus_add_device(i2c_bus, &dev_cfg, &dev_);
+        if (err != ESP_OK) {
+            ESP_LOGW(TAG, "Touch disabled, cannot add I2C device: %s", esp_err_to_name(err));
+            return false;
         }
-    }
-}
 
-// ---- ST77922 厂家自定义初始化序列 ----
+        uint8_t points = 0;
+        for (int attempt = 0; attempt < 3; attempt++) {
+            err = Read(kRegMaxTouches, &points, 1);
+            if (err == ESP_OK) {
+                break;
+            }
+            vTaskDelay(pdMS_TO_TICKS(50));
+        }
+        if (err != ESP_OK) {
+            ESP_LOGW(TAG, "Touch disabled, no answer at 0x%02x: %s", TOUCH_I2C_ADDR,
+                     esp_err_to_name(err));
+            i2c_master_bus_rm_device(dev_);
+            dev_ = nullptr;
+            return false;
+        }
+        if (points > 0) {
+            max_points_ = std::min<int>(points, kMaxPoints);
+        }
+        ESP_LOGI(TAG, "Touch ready, max points: %d", max_points_);
+        return true;
+    }
+
+    // Hàm đọc của LVGL, chạy trong task LVGL.
+    static void ReadCallback(lv_indev_t* indev, lv_indev_data_t* data) {
+        auto* self = static_cast<St77922Touch*>(lv_indev_get_user_data(indev));
+        bool pressed = self->Poll();
+        data->point.x = self->x_;
+        data->point.y = self->y_;
+        data->state = pressed ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+    }
+
+private:
+    static constexpr uint16_t kRegMaxTouches = 0x0009;
+    static constexpr uint16_t kRegInfo = 0x0010;
+    static constexpr uint16_t kRegPoint0 = 0x0014;
+    static constexpr int kPointBytes = 7;
+    static constexpr int kMaxPoints = 10;
+    static constexpr int kI2cTimeoutMs = 20;
+    static constexpr int kErrorsBeforeBackoff = 5;
+    static constexpr int64_t kBackoffUs = 1000 * 1000;
+
+    i2c_master_dev_handle_t dev_ = nullptr;
+    int max_points_ = 1;
+    int errors_ = 0;
+    int64_t retry_at_us_ = 0;
+    bool was_pressed_ = false;
+    int x_ = 0;
+    int y_ = 0;
+
+    esp_err_t Read(uint16_t reg, uint8_t* data, size_t len) {
+        const uint8_t addr[2] = {static_cast<uint8_t>(reg >> 8), static_cast<uint8_t>(reg & 0xFF)};
+        return i2c_master_transmit_receive(dev_, addr, sizeof(addr), data, len, kI2cTimeoutMs);
+    }
+
+    // Đọc lỗi liên tiếp thì giãn còn 1 lần/giây, tránh giữ khoá LVGL và bus I2C chung với ES8311.
+    bool CheckError(esp_err_t err) {
+        if (err == ESP_OK) {
+            if (errors_ >= kErrorsBeforeBackoff) {
+                ESP_LOGI(TAG, "Touch recovered");
+            }
+            errors_ = 0;
+            return true;
+        }
+        if (errors_ < kErrorsBeforeBackoff && ++errors_ == kErrorsBeforeBackoff) {
+            ESP_LOGW(TAG, "Touch read keeps failing: %s, retry every second", esp_err_to_name(err));
+        }
+        if (errors_ >= kErrorsBeforeBackoff) {
+            retry_at_us_ = esp_timer_get_time() + kBackoffUs;
+        }
+        return false;
+    }
+
+    bool Poll() {
+        bool pressed = ReadPoint();
+        if (pressed && !was_pressed_) {
+            ESP_LOGI(TAG, "Touch down x=%d y=%d", x_, y_);
+        }
+        was_pressed_ = pressed;
+        return pressed;
+    }
+
+    bool ReadPoint() {
+        if (errors_ >= kErrorsBeforeBackoff && esp_timer_get_time() < retry_at_us_) {
+            return false;
+        }
+        uint8_t info = 0;
+        if (!CheckError(Read(kRegInfo, &info, 1)) || !(info & 0x08)) {
+            return false;
+        }
+        // Phải đọc đủ mọi điểm trong một lần thì chip mới xoá bộ đệm.
+        uint8_t buf[kPointBytes * kMaxPoints];
+        if (!CheckError(Read(kRegPoint0, buf, kPointBytes * max_points_))) {
+            return false;
+        }
+        for (int i = 0; i < max_points_; i++) {
+            const uint8_t* p = &buf[i * kPointBytes];
+            if (!(p[0] & 0x80)) {
+                continue;
+            }
+            int x = std::min(((p[0] & 0x3F) << 8) | p[1], DISPLAY_WIDTH - 1);
+            int y = std::min(((p[2] & 0x3F) << 8) | p[3], DISPLAY_HEIGHT - 1);
+            // Bỏ qua rung dưới 4 điểm ảnh khi đang giữ, tránh chạm bị hiểu thành cuộn.
+            if (!was_pressed_ || std::abs(x - x_) > 3 || std::abs(y - y_) > 3) {
+                x_ = x;
+                y_ = y;
+            }
+            return true;
+        }
+        return false;
+    }
+};
+#endif  // CONFIG_MAKERSG_BOARD_TOUCH
+
+// Chuỗi khởi tạo của hãng, bản tháng 10/2026 (board quandong). Lý do chọn: xem README.
+// Trong chuỗi có 0x21 (bật đảo màu) và 0x36=0x00 (MADCTL, thứ tự màu RGB).
+// clang-format off
 static const st77922_lcd_init_cmd_t lcd_init_cmds[] = {
-{0xF1, (uint8_t []){0x00}, 1, 0},
+    {0xF1, (uint8_t []){0x00}, 1, 0},
     {0x60, (uint8_t []){0x00, 0x00, 0x00}, 3, 0},
     {0x65, (uint8_t []){0x80}, 1, 0},
     {0x79, (uint8_t []){0x06}, 1, 0},
@@ -132,8 +238,9 @@ static const st77922_lcd_init_cmd_t lcd_init_cmds[] = {
     {0x36, (uint8_t []){0x00}, 1, 0},
     {0x35, (uint8_t []){0x01}, 1, 20},
 };
+// clang-format on
 
-// ---- ST77922 要求刷新区按 4 像素对齐 ----
+// ST77922 bắt buộc vùng vẽ theo trục X chia hết cho 4 điểm ảnh, nếu không hình bị vỡ.
 static void st77922_rounder_cb(lv_event_t* e) {
     lv_area_t* area = (lv_area_t*)lv_event_get_param(e);
     area->x1 = (area->x1 >> 2) << 2;
@@ -202,6 +309,10 @@ private:
     Button boot_button_;
     i2c_master_bus_handle_t i2c_bus_;
     St77922Display* display_ = nullptr;
+    AdcBatteryMonitor* battery_monitor_ = nullptr;
+#if CONFIG_MAKERSG_BOARD_TOUCH
+    St77922Touch touch_;
+#endif
 
     void InitializeI2c() {
         i2c_master_bus_config_t i2c_bus_cfg = {
@@ -212,9 +323,10 @@ private:
             .glitch_ignore_cnt = 7,
             .intr_priority = 0,
             .trans_queue_depth = 0,
-            .flags = {
-                .enable_internal_pullup = 1,
-            },
+            .flags =
+                {
+                    .enable_internal_pullup = 1,
+                },
         };
         ESP_ERROR_CHECK(i2c_new_master_bus(&i2c_bus_cfg, &i2c_bus_));
     }
@@ -259,48 +371,40 @@ private:
         panel_config.vendor_config = (void*)&vendor_config;
         ESP_ERROR_CHECK(esp_lcd_new_panel_st77922(panel_io, &panel_config, &panel));
 
-        esp_lcd_panel_reset(panel);
-        esp_lcd_panel_init(panel);
-        esp_lcd_panel_invert_color(panel, DISPLAY_INVERT_COLOR);
-        esp_lcd_panel_mirror(panel, DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y);
-        esp_lcd_panel_disp_on_off(panel, true);
+        ESP_ERROR_CHECK(esp_lcd_panel_reset(panel));
+        ESP_ERROR_CHECK(esp_lcd_panel_init(panel));
+        ESP_ERROR_CHECK(esp_lcd_panel_invert_color(panel, DISPLAY_INVERT_COLOR));
+        ESP_ERROR_CHECK(esp_lcd_panel_mirror(panel, DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y));
+        ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(panel, true));
 
         display_ = new St77922Display(panel_io, panel, DISPLAY_WIDTH, DISPLAY_HEIGHT,
                                       DISPLAY_OFFSET_X, DISPLAY_OFFSET_Y, DISPLAY_MIRROR_X,
                                       DISPLAY_MIRROR_Y, DISPLAY_SWAP_XY);
     }
 
+#if CONFIG_MAKERSG_BOARD_TOUCH
     void InitializeTouch() {
-        i2c_device_config_t dev_cfg = {
-            .dev_addr_length = I2C_ADDR_BIT_LEN_7,
-            .device_address = TOUCH_I2C_ADDR,
-            .scl_speed_hz = 400000,
-        };
-        ESP_ERROR_CHECK(i2c_master_bus_add_device(i2c_bus_, &dev_cfg, &touch_dev_handle));
-
-        gpio_config_t rst_cfg = {.pin_bit_mask = (1ULL << TOUCH_RST_PIN), .mode = GPIO_MODE_OUTPUT};
-        gpio_config(&rst_cfg);
-        gpio_set_level(TOUCH_RST_PIN, 0);
-        vTaskDelay(pdMS_TO_TICKS(10));
-        gpio_set_level(TOUCH_RST_PIN, 1);
-        vTaskDelay(pdMS_TO_TICKS(100));
-
-        // 读取触摸屏支持的最大触点数
-        uint8_t max_pts;
-        if (touch_i2c_read(TOUCH_REG_MAX_TOUCHES, &max_pts, 1) == ESP_OK && max_pts > 0 &&
-            max_pts <= 5) {
-            touch_max_points = max_pts;
+        if (!touch_.Initialize(i2c_bus_)) {
+            return;
         }
-        ESP_LOGI(TAG, "Touch max points: %d", touch_max_points);
-
+        // Task LVGL đã chạy từ lúc tạo màn nên phải giữ khoá.
+        DisplayLockGuard lock(display_);
         lv_indev_t* indev = lv_indev_create();
         lv_indev_set_type(indev, LV_INDEV_TYPE_POINTER);
-        lv_indev_set_read_cb(indev, touchpad_read);
-        lv_indev_set_disp(indev, lv_display_get_default());
+        lv_indev_set_user_data(indev, &touch_);
+        lv_indev_set_read_cb(indev, St77922Touch::ReadCallback);
+        lv_indev_set_display(indev, lv_display_get_default());
+    }
+#endif
+
+    void InitializeBatteryMonitor() {
+        // Chân CHRG của TP4054 không nối về ESP32-S3 nên trạng thái sạc do thư viện ước lượng.
+        battery_monitor_ = new AdcBatteryMonitor(BATTERY_ADC_UNIT, BATTERY_ADC_CHANNEL,
+                                                 BATTERY_UPPER_RESISTOR, BATTERY_LOWER_RESISTOR);
     }
 
     void InitializeButtons() {
-        //启动期间按下 BOOT 进入配网，否则切换对话状态
+        // Bấm BOOT lúc đang khởi động thì vào cài Wi-Fi, lúc khác thì bật/tắt hội thoại.
         boot_button_.OnClick([this]() {
             auto& app = Application::GetInstance();
             if (app.GetDeviceState() == kDeviceStateStarting) {
@@ -320,34 +424,35 @@ public:
         InitializeTouch();
 #endif
         InitializeButtons();
+        InitializeBatteryMonitor();
         GetBacklight()->RestoreBrightness();
     }
 
     virtual AudioCodec* GetAudioCodec() override {
         static Es8311AudioCodec audio_codec(
-            i2c_bus_,
-            I2C_NUM_0,
-            AUDIO_INPUT_SAMPLE_RATE,
-            AUDIO_OUTPUT_SAMPLE_RATE,
-            AUDIO_I2S_GPIO_MCLK,
-            AUDIO_I2S_GPIO_BCLK,
-            AUDIO_I2S_GPIO_WS,
-            AUDIO_I2S_GPIO_DOUT,
-            AUDIO_I2S_GPIO_DIN,
-            AUDIO_CODEC_PA_PIN,
-            AUDIO_CODEC_ES8311_ADDR,
-            true,
-            true);
+            i2c_bus_, I2C_NUM_0, AUDIO_INPUT_SAMPLE_RATE, AUDIO_OUTPUT_SAMPLE_RATE,
+            AUDIO_I2S_GPIO_MCLK, AUDIO_I2S_GPIO_BCLK, AUDIO_I2S_GPIO_WS, AUDIO_I2S_GPIO_DOUT,
+            AUDIO_I2S_GPIO_DIN, AUDIO_CODEC_PA_PIN, AUDIO_CODEC_ES8311_ADDR, true, true);
         return &audio_codec;
     }
 
-    virtual Display* GetDisplay() override {
-        return display_;
-    }
+    virtual Display* GetDisplay() override { return display_; }
 
     virtual Backlight* GetBacklight() override {
         static PwmBacklight backlight(DISPLAY_BACKLIGHT_PIN, DISPLAY_BACKLIGHT_OUTPUT_INVERT);
         return &backlight;
+    }
+
+    virtual Led* GetLed() override {
+        static SingleLed led(BUILTIN_LED_GPIO);
+        return &led;
+    }
+
+    virtual bool GetBatteryLevel(int& level, bool& charging, bool& discharging) override {
+        charging = battery_monitor_->IsCharging();
+        discharging = battery_monitor_->IsDischarging();
+        level = battery_monitor_->GetBatteryLevel();
+        return true;
     }
 };
 
