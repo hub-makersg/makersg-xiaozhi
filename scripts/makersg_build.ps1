@@ -17,6 +17,9 @@ if ($LASTEXITCODE -ge 8) { throw "robocopy lỗi $LASTEXITCODE" }
 
 $env:PYTHONUTF8 = '1'
 if (-not $env:IDF_TOOLS_PATH) { $env:IDF_TOOLS_PATH = 'C:\Espressif' }
+# ESP-IDF 6 dùng Python 3.11 đi kèm bộ cài Espressif, không dùng Python 3.14 của máy.
+$idfPy = Get-ChildItem (Join-Path $env:IDF_TOOLS_PATH 'tools\idf-python') -Directory -ErrorAction SilentlyContinue | Select-Object -Last 1
+if ($idfPy) { $env:PATH = "$($idfPy.FullName);$env:PATH" }
 . (Join-Path $IdfPath 'export.ps1') | Out-Null
 Push-Location $BuildDir
 try {
