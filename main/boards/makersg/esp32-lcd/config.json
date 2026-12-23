@@ -1,0 +1,43 @@
+{
+    "manufacturer": "makersg",
+    "type": "makersg-esp32-lcd",
+    "target": "esp32",
+    "builds": [
+        {
+            "name": "esp32-lcd-2.8-touch",
+            "sdkconfig_append": [
+                "CONFIG_MAKERSG_BOARD_TOUCH=y"
+            ]
+        },
+        {
+            "name": "esp32-lcd-2.8",
+            "sdkconfig_append": [
+                "CONFIG_MAKERSG_BOARD_TOUCH=n"
+            ]
+        },
+        {
+            "name": "esp32-lcd-3.5-touch",
+            "sdkconfig_append": [
+                "CONFIG_MAKERSG_BOARD_TOUCH=y"
+            ]
+        },
+        {
+            "name": "esp32-lcd-3.5",
+            "sdkconfig_append": [
+                "CONFIG_MAKERSG_BOARD_TOUCH=n"
+            ]
+        },
+        {
+            "name": "esp32-lcd-4.0-touch",
+            "sdkconfig_append": [
+                "CONFIG_MAKERSG_BOARD_TOUCH=y"
+            ]
+        },
+        {
+            "name": "esp32-lcd-4.0",
+            "sdkconfig_append": [
+                "CONFIG_MAKERSG_BOARD_TOUCH=n"
+            ]
+        }
+    ]
+}
