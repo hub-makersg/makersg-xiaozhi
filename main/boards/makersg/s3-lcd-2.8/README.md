@@ -121,3 +121,5 @@ Ghi mã bo, ngày và kết quả vào bảng trạng thái.
 |---|---|---|
 | 24/12/2026 | mã khởi đầu | chưa build, chưa nạp lên bo |
 | 24/12/2026 | `s3-lcd-2.8-touch`, `s3-lcd-2.8`: thêm cảm ứng, LED, đo pin | chưa build vì máy chưa có ESP-IDF 6; mới kiểm cú pháp file board bằng trình biên dịch của ESP-IDF 5.5. Chưa nạp lên bo |
+| 24/12/2026 | `s3-lcd-2.8-touch`, tiếng Việt | build được bằng ESP-IDF 6.1.1, không có cảnh báo biên dịch. `xiaozhi.bin` 2.755.472 byte, phân vùng ứng dụng còn trống 33%. Chưa nạp lên bo |
+| 24/12/2026 | `s3-lcd-2.8`, tiếng Việt | build được bằng ESP-IDF 6.1.1, không có cảnh báo biên dịch. `xiaozhi.bin` 2.746.320 byte, phân vùng ứng dụng còn trống 33%. Chưa nạp lên bo |
