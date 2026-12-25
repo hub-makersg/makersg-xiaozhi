@@ -1,19 +1,26 @@
-// MakerSG board, derived from main/boards/quandong/esp32-s3-spi-4.0/esp32-s3-spi-4.0.cc (78/xiaozhi-esp32, MIT).
-#include "wifi_board.h"
+// MakerSG board, derived from main/boards/quandong/esp32-s3-spi-4.0/esp32-s3-spi-4.0.cc
+// (78/xiaozhi-esp32, MIT).
+#include "adc_battery_monitor.h"
 #include "application.h"
 #include "button.h"
 #include "codecs/es8311_audio_codec.h"
 #include "config.h"
 #include "display/lcd_display.h"
+#include "led/single_led.h"
+#include "wifi_board.h"
 
 #include <driver/i2c_master.h>
 #include <driver/spi_common.h>
 #include <esp_lcd_panel_io.h>
 #include <esp_lcd_panel_ops.h>
 #include <esp_lcd_st7796.h>
-#include <esp_lcd_touch_ft5x06.h>
 #include <esp_log.h>
+#if CONFIG_MAKERSG_BOARD_TOUCH
+#include <esp_lcd_touch_ft5x06.h>
 #include <esp_lvgl_port.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
+#endif
 
 #define TAG "MakersgS3Lcd40Board"
 
@@ -22,8 +29,9 @@ private:
     Button boot_button_;
     i2c_master_bus_handle_t i2c_bus_ = nullptr;
     LcdDisplay* display_ = nullptr;
+    AdcBatteryMonitor* battery_monitor_ = nullptr;
 
-    // IO1 为音频使能引脚，低电平使能，需在初始化阶段就拉低
+    // IO1 bật ampli ở mức thấp, phải kéo xuống ngay lúc khởi tạo
     void InitializeAudioEnable() {
         gpio_config_t io_conf = {};
         io_conf.pin_bit_mask = (1ULL << AUDIO_PA_ENABLE_PIN);
@@ -44,9 +52,10 @@ private:
             .glitch_ignore_cnt = 7,
             .intr_priority = 0,
             .trans_queue_depth = 0,
-            .flags = {
-                .enable_internal_pullup = 1,
-            },
+            .flags =
+                {
+                    .enable_internal_pullup = 1,
+                },
         };
         ESP_ERROR_CHECK(i2c_new_master_bus(&i2c_bus_cfg, &i2c_bus_));
     }
@@ -82,7 +91,7 @@ private:
         panel_config.reset_gpio_num = DISPLAY_RST_PIN;
         panel_config.rgb_ele_order = DISPLAY_RGB_ORDER;
         panel_config.bits_per_pixel = 16;
-        // vendor_config 留空，使用组件内置的 ST7796 初始化序列
+        // Không đặt vendor_config: dùng chuỗi khởi tạo ST7796 có sẵn trong component
         ESP_ERROR_CHECK(esp_lcd_new_panel_st7796(panel_io, &panel_config, &panel));
 
         esp_lcd_panel_reset(panel);
@@ -92,44 +101,79 @@ private:
         esp_lcd_panel_mirror(panel, DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y);
         esp_lcd_panel_disp_on_off(panel, true);
 
-        display_ = new SpiLcdDisplay(panel_io, panel,
-            DISPLAY_WIDTH, DISPLAY_HEIGHT, DISPLAY_OFFSET_X, DISPLAY_OFFSET_Y,
-            DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y, DISPLAY_SWAP_XY);
+        display_ = new SpiLcdDisplay(panel_io, panel, DISPLAY_WIDTH, DISPLAY_HEIGHT,
+                                     DISPLAY_OFFSET_X, DISPLAY_OFFSET_Y, DISPLAY_MIRROR_X,
+                                     DISPLAY_MIRROR_Y, DISPLAY_SWAP_XY);
     }
 
+#if CONFIG_MAKERSG_BOARD_TOUCH
+    // Bo không trả lời I2C (hỏng hoặc đã tháo tấm cảm ứng) thì ghi cảnh báo rồi chạy tiếp.
     void InitializeTouch() {
-        esp_lcd_touch_handle_t tp = nullptr;
-        esp_lcd_touch_config_t tp_cfg = {
-            .x_max = DISPLAY_WIDTH,
-            .y_max = DISPLAY_HEIGHT,
-            .rst_gpio_num = TOUCH_RST_PIN,
-            .int_gpio_num = TOUCH_INT_PIN,
-            .levels = {
-                .reset = 0,
-                .interrupt = 0,
-            },
-            .flags = {
-                .swap_xy = 0,
-                .mirror_x = 0,
-                .mirror_y = 0,
-            },
-        };
-        esp_lcd_panel_io_handle_t tp_io_handle = nullptr;
+        // Driver chỉ chờ 10 ms sau khi nhả reset, còn datasheet FT6336U ghi Trst >= 5 ms và
+        // Trsi 300 ms, nên tự reset ở đây và không giao chân RST cho driver.
+        gpio_config_t rst_cfg = {};
+        rst_cfg.pin_bit_mask = 1ULL << TOUCH_RST_PIN;
+        rst_cfg.mode = GPIO_MODE_OUTPUT;
+        ESP_ERROR_CHECK(gpio_config(&rst_cfg));
+        gpio_set_level(TOUCH_RST_PIN, 0);
+        vTaskDelay(pdMS_TO_TICKS(10));
+        gpio_set_level(TOUCH_RST_PIN, 1);
+        vTaskDelay(pdMS_TO_TICKS(300));
+
+        esp_err_t err = i2c_master_probe(i2c_bus_, ESP_LCD_TOUCH_IO_I2C_FT5x06_ADDRESS, 100);
+        if (err != ESP_OK) {
+            ESP_LOGW(TAG, "Touch controller not responding (%s), continuing without touch",
+                     esp_err_to_name(err));
+            return;
+        }
+
+        esp_lcd_panel_io_handle_t tp_io = nullptr;
         esp_lcd_panel_io_i2c_config_t tp_io_config = ESP_LCD_TOUCH_IO_I2C_FT5x06_CONFIG();
         tp_io_config.scl_speed_hz = 400 * 1000;
-        ESP_ERROR_CHECK(esp_lcd_new_panel_io_i2c(i2c_bus_, &tp_io_config, &tp_io_handle));
-        ESP_LOGI(TAG, "Initialize touch controller FT6336U");
-        ESP_ERROR_CHECK(esp_lcd_touch_new_i2c_ft5x06(tp_io_handle, &tp_cfg, &tp));
+        err = esp_lcd_new_panel_io_i2c(i2c_bus_, &tp_io_config, &tp_io);
+        if (err != ESP_OK) {
+            ESP_LOGW(TAG, "Failed to create touch IO (%s), continuing without touch",
+                     esp_err_to_name(err));
+            return;
+        }
 
-        const lvgl_port_touch_cfg_t touch_cfg = {
-            .disp = lv_display_get_default(),
-            .handle = tp,
-        };
-        lvgl_port_add_touch(&touch_cfg);
+        esp_lcd_touch_config_t tp_cfg = {};
+        tp_cfg.x_max = DISPLAY_WIDTH;
+        tp_cfg.y_max = DISPLAY_HEIGHT;
+        tp_cfg.rst_gpio_num = GPIO_NUM_NC;
+        tp_cfg.int_gpio_num = TOUCH_INT_PIN;
+        tp_cfg.flags.swap_xy = TOUCH_SWAP_XY;
+        tp_cfg.flags.mirror_x = TOUCH_MIRROR_X;
+        tp_cfg.flags.mirror_y = TOUCH_MIRROR_Y;
+        esp_lcd_touch_handle_t tp = nullptr;
+        err = esp_lcd_touch_new_i2c_ft5x06(tp_io, &tp_cfg, &tp);
+        if (err != ESP_OK) {
+            ESP_LOGW(TAG, "Failed to initialize touch (%s), continuing without touch",
+                     esp_err_to_name(err));
+            esp_lcd_panel_io_del(tp_io);
+            return;
+        }
+
+        lvgl_port_touch_cfg_t touch_cfg = {};
+        touch_cfg.disp = lv_display_get_default();
+        touch_cfg.handle = tp;
+        if (lvgl_port_add_touch(&touch_cfg) == nullptr) {
+            ESP_LOGW(TAG, "Failed to register touch with LVGL, continuing without touch");
+            esp_lcd_touch_del(tp);
+            esp_lcd_panel_io_del(tp_io);
+            return;
+        }
+        ESP_LOGI(TAG, "Touch controller FT6336U ready");
+    }
+#endif  // CONFIG_MAKERSG_BOARD_TOUCH
+
+    void InitializeBatteryMonitor() {
+        battery_monitor_ = new AdcBatteryMonitor(BATTERY_ADC_UNIT, BATTERY_ADC_CHANNEL,
+                                                 BATTERY_UPPER_RESISTOR, BATTERY_LOWER_RESISTOR);
     }
 
     void InitializeButtons() {
-        // 与其它 quandong-s3-dev 变体一致：启动期间按下 BOOT 进入配网，否则切换对话状态
+        // Bấm BOOT lúc đang khởi động thì vào cài Wi-Fi, còn lại là bật/tắt trò chuyện
         boot_button_.OnClick([this]() {
             auto& app = Application::GetInstance();
             if (app.GetDeviceState() == kDeviceStateStarting) {
@@ -149,30 +193,31 @@ public:
 #if CONFIG_MAKERSG_BOARD_TOUCH
         InitializeTouch();
 #endif
+        InitializeBatteryMonitor();
         InitializeButtons();
         GetBacklight()->RestoreBrightness();
     }
 
     virtual AudioCodec* GetAudioCodec() override {
         static Es8311AudioCodec audio_codec(
-            i2c_bus_,
-            I2C_NUM_0,
-            AUDIO_INPUT_SAMPLE_RATE,
-            AUDIO_OUTPUT_SAMPLE_RATE,
-            AUDIO_I2S_GPIO_MCLK,
-            AUDIO_I2S_GPIO_BCLK,
-            AUDIO_I2S_GPIO_WS,
-            AUDIO_I2S_GPIO_DOUT,
-            AUDIO_I2S_GPIO_DIN,
-            AUDIO_CODEC_PA_PIN,
-            AUDIO_CODEC_ES8311_ADDR,
-            true,
-            true);
+            i2c_bus_, I2C_NUM_0, AUDIO_INPUT_SAMPLE_RATE, AUDIO_OUTPUT_SAMPLE_RATE,
+            AUDIO_I2S_GPIO_MCLK, AUDIO_I2S_GPIO_BCLK, AUDIO_I2S_GPIO_WS, AUDIO_I2S_GPIO_DOUT,
+            AUDIO_I2S_GPIO_DIN, AUDIO_CODEC_PA_PIN, AUDIO_CODEC_ES8311_ADDR, true, true);
         return &audio_codec;
     }
 
-    virtual Display* GetDisplay() override {
-        return display_;
+    virtual Display* GetDisplay() override { return display_; }
+
+    virtual Led* GetLed() override {
+        static SingleLed led(BUILTIN_LED_GPIO);
+        return &led;
+    }
+
+    virtual bool GetBatteryLevel(int& level, bool& charging, bool& discharging) override {
+        level = battery_monitor_->GetBatteryLevel();
+        charging = battery_monitor_->IsCharging();
+        discharging = battery_monitor_->IsDischarging();
+        return true;
     }
 
     virtual Backlight* GetBacklight() override {
