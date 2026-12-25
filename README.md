@@ -1,187 +1,100 @@
 # MakerSG Xiaozhi
 
-Firmware trợ lý giọng nói cho bo màn hình ESP32 2.8", 3.5" và 4", bản tiếng Việt của cộng đồng MakerSG. Dựng trên [78/xiaozhi-esp32](https://github.com/78/xiaozhi-esp32) 2.6.0, giấy phép MIT.
+Firmware mã nguồn mở biến bo màn hình ESP32-S3 2.8", 3.5" và 4.0" thành trợ lý giọng nói tiếng Việt. MakerSG phát triển cho cộng đồng tự lắp Box AI, dựa trên dự án [xiaozhi-esp32](https://github.com/78/xiaozhi-esp32) 2.6.0.
 
-- [Bo hỗ trợ](docs/makersg/PHAN-CUNG.md) · [Cách build](docs/makersg/BUILD.md) · [Nguồn gốc và giấy phép](NOTICE.md)
+*Open-source Vietnamese voice assistant firmware for ESP32-S3 display boards, based on xiaozhi-esp32. The original README is in [README_xiaozhi.md](README_xiaozhi.md).*
 
-Phần dưới là README của dự án gốc.
+[Tự lắp Box AI](docs/makersg/TU-LAP-BOX.md) · [Cửa hàng](https://makersg.com/store) · [Nhật ký dự án](https://makersg.com/projects/makersg-xiaozhi-tro-ly-giong-noi-tieng-viet-cho-man-2-8-3-5-0926d) · [Báo lỗi](https://github.com/hub-makersg/makersg-xiaozhi/issues)
 
----
+> **Trạng thái ngày 25/12/2026:** mã của cả ba cỡ đã build được, **chưa bản nào thử trên bo thật**. Chưa có file nạp sẵn, muốn dùng ngay thì bạn tự build. Hãy sao lưu firmware gốc trước khi nạp.
 
-# An MCP-based Chatbot
+## Tự lắp một chiếc Box AI
 
-(English | [中文](README_zh.md) | [日本語](README_ja.md))
+1. **Vỏ:** mua [vỏ 2.8" Slim](https://makersg.com/store/3) hoặc [vỏ 2.8" pin 18650](https://makersg.com/store/4) của MakerSG. Bản Slim có [file STL để tự in](https://makersg.com/project/8).
+2. **Linh kiện:** bo ES3C28P, pin, loa, công tắc và vít. Các món này không kèm theo vỏ.
+3. **Firmware:** build và nạp bản đúng với bo.
 
-## Introduction
+Danh sách linh kiện, bảng chọn vỏ và lưu ý về pin: [Tự lắp Box AI](docs/makersg/TU-LAP-BOX.md).
 
-📖 [XiaoZhi AI Guides & Help](https://docs.xiaozhi.me/en/)
+Bạn được sửa mã, đổi giao diện, làm máy riêng và bán lại. Điều kiện nằm ở mục [Giấy phép](#giấy-phép).
 
-👉 [Human: Give AI a camera vs AI: Instantly finds out the owner hasn't washed hair for three days【bilibili】](https://www.bilibili.com/video/BV1bpjgzKEhd/)
+## Bo hỗ trợ
 
-👉 [Handcraft your AI girlfriend, beginner's guide【bilibili】](https://www.bilibili.com/video/BV1XnmFYLEJN/)
+| Cỡ | Mã bo | Bản có cảm ứng | Bản không cảm ứng | Vỏ MakerSG |
+|---|---|---|---|---|
+| [2.8"](main/boards/makersg/s3-lcd-2.8/README.md) | ES3C28P, ES3N28P | `s3-lcd-2.8-touch` | `s3-lcd-2.8` | đang bán |
+| [3.5"](main/boards/makersg/s3-lcd-3.5/README.md) | ES3C35P, ES3C35P-NS | `s3-lcd-3.5-touch` | `s3-lcd-3.5` | chưa bán |
+| [4.0"](main/boards/makersg/s3-lcd-4.0/README.md) | ES3C40P | `s3-lcd-4.0-touch` | `s3-lcd-4.0` | chưa bán |
 
-As a voice interaction entry, the XiaoZhi AI chatbot leverages the AI capabilities of large models like Qwen / DeepSeek, and achieves multi-terminal control via the MCP protocol.
+Các bo trên đều có ESP32-S3, 16 MB flash, 8 MB PSRAM và mic. Bảng chân và danh sách cần thử nằm trong README của từng bo. Bo ESP32-32E đang được nghiên cứu, chưa hỗ trợ. Xem thêm [PHAN-CUNG.md](docs/makersg/PHAN-CUNG.md).
 
-<img src="docs/mcp-based-graph.jpg" alt="Control everything via MCP" width="320">
+## Tính năng
 
-## Recent Updates
+- Giao diện và giọng thông báo tiếng Việt.
+- Đánh thức bằng giọng nói hoặc nút BOOT. Bo 2.8" có cảm ứng còn chạm màn để nói.
+- LED báo trạng thái, đo pin, chỉnh độ sáng màn.
+- Cảm ứng hỏng hoặc đã tháo thì máy bỏ qua và chạy tiếp.
+- Điều khiển thiết bị qua [MCP](docs/mcp-usage.md), kế thừa từ dự án gốc.
 
-- The project now requires ESP-IDF v6.0.1 or later. [ESP-IDF `release/v6.1`](https://github.com/espressif/esp-idf/tree/release/v6.1) is the recommended SDK branch. ESP-IDF 5.x is no longer supported. The current matrix contains 171 variants; ESP32-S31 builds require IDF 6.1 or later.
-- MQTT and BluFi cryptographic code has migrated to PSA Crypto. IDF 6 component splits and third-party dependency compatibility have also been addressed.
-- Audio pipeline concurrency, MQTT/UDP packet validation, and release-matrix selection have been hardened.
-- ESP32-P4 Rev1 and Rev3 are both supported on IDF 6 with ESP-SR 2.4.7.
+## Build
 
-### Features Implemented
+Cần ESP-IDF 6.0.1 trở lên, khuyên dùng nhánh `release/v6.1`. ESP-IDF 5.x không build được.
 
-- Wi-Fi, wired Ethernet, USB RNDIS, and ML307/EC801E or NT26 Cat.1 4G networking; supported boards can switch between Wi-Fi and 4G
-- Offline voice wake-up with [ESP-SR](https://github.com/espressif/esp-sr), including customizable wake words
-- Two communication transports: [WebSocket](docs/websocket.md) and [MQTT + UDP](docs/mqtt-udp.md)
-- Opus audio streaming with conventional streaming ASR + LLM + TTS pipelines and Realtime end-to-end voice models; AEC-capable hardware supports realtime full-duplex interaction
-- Speaker recognition, identifies the current speaker [3D Speaker](https://github.com/modelscope/3D-Speaker)
-- OLED / LCD displays with emoji and rich expression support, plus camera vision input on supported boards
-- Battery display and power management
-- 39 interface languages, with localized voice prompts where available and English fallback
-- ESP32, ESP32-C3, ESP32-C5, ESP32-C6, ESP32-S3, and ESP32-P4 chip platforms
-- Wi-Fi provisioning through hotspot or BluFi
-- Device-side MCP for device control (Speaker, LED, Servo, GPIO, etc.)
-- Cloud-side MCP to extend large model capabilities (smart home control, PC desktop operation, knowledge search, email, etc.)
-- Customizable wake words, fonts, emojis, and chat backgrounds with online web-based editing ([Custom Assets Generator](https://github.com/78/xiaozhi-assets-generator))
+```
+git clone https://github.com/hub-makersg/makersg-xiaozhi.git
+```
 
-## Hardware
+```
+python scripts/build.py makersg/s3-lcd-2.8 --name s3-lcd-2.8-touch --language vi-VN --zip
+```
 
-### Breadboard DIY Practice
+File zip nằm trong `releases/`. Đổi tên bo và tên bản theo bảng ở trên. Cách build trên Windows: [BUILD.md](docs/makersg/BUILD.md).
 
-Follow the step-by-step breadboard tutorial:
+## Nạp firmware
 
-👉 [ESP32-S3 Breadboard Tutorial](https://docs.xiaozhi.me/en/hardware/breadboard-esp32-s3.html)
+Thay `COM5` bằng cổng của máy bạn.
 
-Breadboard demo:
+1. Giữ BOOT, bấm RESET rồi thả BOOT để vào chế độ nạp.
+2. Sao lưu firmware gốc:
 
-![Breadboard Demo](docs/v1/wiring2.jpg)
+```
+python -m esptool --chip esp32s3 --port COM5 read_flash 0x0 0x1000000 backup.bin
+```
 
-### Supports 138 Board Directories and 171 Release Variants (Partial List)
+3. Giải nén zip, làm lại bước 1 nếu bo đã tự khởi động lại, rồi nạp `merged-binary.bin` từ địa chỉ `0x0`. Bước này ghi đè firmware đang có trên bo:
 
-- <a href="https://oshwhub.com/li-chuang-kai-fa-ban/li-chuang-shi-zhan-pai-esp32-s3-kai-fa-ban" target="_blank" title="LiChuang ESP32-S3 Development Board">LiChuang ESP32-S3 Development Board</a>
-- <a href="https://github.com/espressif/esp-box" target="_blank" title="Espressif ESP32-S3-BOX-3">Espressif ESP32-S3-BOX-3</a>
-- <a href="https://docs.m5stack.com/zh_CN/core/CoreS3" target="_blank" title="M5Stack CoreS3">M5Stack CoreS3</a>
-- <a href="https://docs.m5stack.com/en/atom/Atomic%20Echo%20Base" target="_blank" title="AtomS3R + Echo Base">M5Stack AtomS3R + Echo Base</a>
-- <a href="https://gf.bilibili.com/item/detail/1108782064" target="_blank" title="Magic Button 2.4">Magic Button 2.4</a>
-- <a href="https://www.waveshare.net/shop/ESP32-S3-Touch-AMOLED-1.8.htm" target="_blank" title="Waveshare ESP32-S3-Touch-AMOLED-1.8">Waveshare ESP32-S3-Touch-AMOLED-1.8</a>
-- <a href="https://github.com/Xinyuan-LilyGO/T-Circle-S3" target="_blank" title="LILYGO T-Circle-S3">LILYGO T-Circle-S3</a>
-- <a href="https://oshwhub.com/tenclass01/xmini_c3" target="_blank" title="XiaGe Mini C3">XiaGe Mini C3</a>
-- <a href="https://oshwhub.com/movecall/cuican-ai-pendant-lights-up-y" target="_blank" title="Movecall CuiCan ESP32S3">CuiCan AI Pendant</a>
-- <a href="https://github.com/WMnologo/xingzhi-ai" target="_blank" title="WMnologo-Xingzhi-1.54">WMnologo-Xingzhi-1.54TFT</a>
-- <a href="https://www.seeedstudio.com/SenseCAP-Watcher-W1-A-p-5979.html" target="_blank" title="SenseCAP Watcher">SenseCAP Watcher</a>
-- <a href="https://www.bilibili.com/video/BV1BHJtz6E2S/" target="_blank" title="ESP-HI Low Cost Robot Dog">ESP-HI Low Cost Robot Dog</a>
+```
+python -m esptool --chip esp32s3 --port COM5 write_flash 0x0 merged-binary.bin
+```
 
-<div style="display: flex; justify-content: space-between;">
-  <a href="docs/v1/lichuang-s3.jpg" target="_blank" title="LiChuang ESP32-S3 Development Board">
-    <img src="docs/v1/lichuang-s3.jpg" width="240" />
-  </a>
-  <a href="docs/v1/espbox3.jpg" target="_blank" title="Espressif ESP32-S3-BOX3">
-    <img src="docs/v1/espbox3.jpg" width="240" />
-  </a>
-  <a href="docs/v1/m5cores3.jpg" target="_blank" title="M5Stack CoreS3">
-    <img src="docs/v1/m5cores3.jpg" width="240" />
-  </a>
-  <a href="docs/v1/atoms3r.jpg" target="_blank" title="AtomS3R + Echo Base">
-    <img src="docs/v1/atoms3r.jpg" width="240" />
-  </a>
-  <a href="docs/v1/magiclick.jpg" target="_blank" title="Magic Button 2.4">
-    <img src="docs/v1/magiclick.jpg" width="240" />
-  </a>
-  <a href="docs/v1/waveshare.jpg" target="_blank" title="Waveshare ESP32-S3-Touch-AMOLED-1.8">
-    <img src="docs/v1/waveshare.jpg" width="240" />
-  </a>
-  <a href="docs/v1/lilygo-t-circle-s3.jpg" target="_blank" title="LILYGO T-Circle-S3">
-    <img src="docs/v1/lilygo-t-circle-s3.jpg" width="240" />
-  </a>
-  <a href="docs/v1/xmini-c3.jpg" target="_blank" title="XiaGe Mini C3">
-    <img src="docs/v1/xmini-c3.jpg" width="240" />
-  </a>
-  <a href="docs/v1/movecall-cuican-esp32s3.jpg" target="_blank" title="CuiCan">
-    <img src="docs/v1/movecall-cuican-esp32s3.jpg" width="240" />
-  </a>
-  <a href="docs/v1/wmnologo_xingzhi_1.54.jpg" target="_blank" title="WMnologo-Xingzhi-1.54">
-    <img src="docs/v1/wmnologo_xingzhi_1.54.jpg" width="240" />
-  </a>
-  <a href="docs/v1/sensecap_watcher.jpg" target="_blank" title="SenseCAP Watcher">
-    <img src="docs/v1/sensecap_watcher.jpg" width="240" />
-  </a>
-  <a href="docs/v1/esp-hi.jpg" target="_blank" title="ESP-HI Low Cost Robot Dog">
-    <img src="docs/v1/esp-hi.jpg" width="240" />
-  </a>
-</div>
+4. Bấm RESET. Lần đầu máy phát Wi-Fi để bạn cài đặt mạng.
 
-## Software
+## Máy chủ AI và dữ liệu giọng nói
 
-### Firmware Flashing
+Firmware mặc định kết nối dịch vụ [xiaozhi.me](https://xiaozhi.me) của dự án gốc. Tiếng nói của bạn được gửi tới đó để xử lý. Dịch vụ này không thuộc MakerSG và có điều khoản riêng; README gốc ghi miễn phí cho người dùng cá nhân. Nếu bạn bán máy, hãy tự kiểm tra điều khoản dùng cho kinh doanh.
 
-For beginners, it is recommended to use the firmware that can be flashed without setting up a development environment.
+Muốn tự quản dữ liệu thì chạy máy chủ riêng, ví dụ [xiaozhi-esp32-server](https://github.com/xinnan-tech/xiaozhi-esp32-server), rồi đổi địa chỉ OTA trong menu cấu hình khi build.
 
-The firmware connects to the official [xiaozhi.me](https://xiaozhi.me) server by default. Personal users can register an account to use the Qwen real-time model for free.
+## Giấy phép
 
-👉 [Beginner's Firmware Flashing Guide](https://docs.xiaozhi.me/en/firmware/flashing.html)
+Firmware này dựa trên xiaozhi-esp32 của Shenzhen Xinzhi Future Technology và các cộng tác viên, giấy phép MIT. Phần MakerSG viết thêm thuộc bản quyền MakerSG, cũng phát hành theo MIT. Xem [LICENSE](LICENSE).
 
-### Development Environment
+| Bạn muốn | Điều kiện |
+|---|---|
+| Dùng, sửa, chia sẻ, bán máy đã nạp firmware | Kèm `LICENSE`, `NOTICE.md` và giấy phép thư viện. Giữ nguyên mọi dòng bản quyền |
+| Đặt tên sản phẩm của bạn | Dùng tên riêng. MIT không cấp quyền dùng tên và logo MakerSG hay xiaozhi |
+| Dùng mã của bo hãng khác trong repo | Xem [NOTICE.md](NOTICE.md) trước. Vài bo có file GPL, không theo MIT |
 
-- Cursor or VSCode
-- Install the ESP-IDF plugin. The minimum SDK is [ESP-IDF v6.0.1](https://github.com/espressif/esp-idf/releases/tag/v6.0.1); [ESP-IDF `release/v6.1`](https://github.com/espressif/esp-idf/tree/release/v6.1) is recommended. ESP-IDF 5.x is not supported.
-- Linux is better than Windows for faster compilation and fewer driver issues
-- This project uses Google C++ code style, please ensure compliance when submitting code
+Giấy phép MIT ở đây chỉ áp dụng cho firmware, không áp dụng cho thiết kế vỏ và file STL trên makersg.com.
 
-Use the `release/v6.1` branch rather than the `v6.1` release tag: an ESP32-C3 Wi-Fi initialization failure with that tag is reported in [#2344](https://github.com/78/xiaozhi-esp32/issues/2344). After switching SDK revisions, run `git submodule update --init --recursive` in the ESP-IDF directory, source its `export.sh`, and run `idf.py fullclean` in this project before rebuilding.
+## Đóng góp
 
-### Developer Documentation
+- **Đã thử trên bo thật?** Mở [issue](https://github.com/hub-makersg/makersg-xiaozhi/issues), ghi mã bo, tên bản, phần nào chạy, phần nào lỗi. Đây là thứ dự án cần nhất lúc này.
+- **Sửa bo MakerSG:** gửi pull request vào repo này. Mã bạn gửi được phát hành theo MIT.
+- **Sửa phần lõi dùng chung:** nên gửi về [dự án gốc](https://github.com/78/xiaozhi-esp32) để mọi người cùng dùng.
 
-- [Custom Board Guide](docs/custom-board.md) - Learn how to create custom boards for XiaoZhi AI
-- [OTA Configuration, Activation, and Firmware Updates](docs/ota.md) - Device bootstrap HTTP API and protocol capability reporting
-- [MCP Protocol IoT Control Usage](docs/mcp-usage.md) - Learn how to control IoT devices via MCP protocol
-- [MCP Protocol Interaction Flow](docs/mcp-protocol.md) - Device-side MCP protocol implementation
-- [MQTT + UDP Hybrid Communication Protocol Document](docs/mqtt-udp.md)
-- [A detailed WebSocket communication protocol document](docs/websocket.md)
+## Cảm ơn
 
-## Large Model Configuration
-
-If you already have a XiaoZhi AI chatbot device and have connected to the official server, you can log in to the [xiaozhi.me](https://xiaozhi.me) console for configuration.
-
-👉 [Backend Operation Video Tutorial (Old Interface)](https://www.bilibili.com/video/BV1jUCUY2EKM/)
-
-## Related Open Source Projects
-
-For server deployment on personal computers, refer to the following open-source projects:
-
-- [xinnan-tech/xiaozhi-esp32-server](https://github.com/xinnan-tech/xiaozhi-esp32-server) Python server
-- [joey-zhou/xiaozhi-esp32-server-java](https://github.com/joey-zhou/xiaozhi-esp32-server-java) Java server
-- [AnimeAIChat/xiaozhi-server-go](https://github.com/AnimeAIChat/xiaozhi-server-go) Golang server
-- [hackers365/xiaozhi-esp32-server-golang](https://github.com/hackers365/xiaozhi-esp32-server-golang) Golang server
-
-Other client projects using the XiaoZhi communication protocol:
-
-- [huangjunsen0406/py-xiaozhi](https://github.com/huangjunsen0406/py-xiaozhi) Python client
-- [TOM88812/xiaozhi-android-client](https://github.com/TOM88812/xiaozhi-android-client) Android client
-- [100askTeam/xiaozhi-linux](http://github.com/100askTeam/xiaozhi-linux) Linux client by 100ask
-- [78/xiaozhi-sf32](https://github.com/78/xiaozhi-sf32) Bluetooth chip firmware by Sichuan
-- [QuecPython/solution-xiaozhiAI](https://github.com/QuecPython/solution-xiaozhiAI) QuecPython firmware by Quectel
-
-Custom Assets Tools:
-
-- [78/xiaozhi-assets-generator](https://github.com/78/xiaozhi-assets-generator) Custom Assets Generator (Wake words, fonts, emojis, backgrounds)
-
-## About the Project
-
-This is an open-source ESP32 project, released under the MIT license, allowing anyone to use it for free, including for commercial purposes.
-
-We hope this project helps everyone understand AI hardware development and apply rapidly evolving large language models to real hardware devices.
-
-If you have any ideas or suggestions, please feel free to raise Issues or join our [Discord](https://discord.gg/C759fGMBcZ) or QQ group: 1034828326
-
-## Star History
-
-<a href="https://star-history.com/#78/xiaozhi-esp32&Date">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=78/xiaozhi-esp32&type=Date&theme=dark" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=78/xiaozhi-esp32&type=Date" />
-   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=78/xiaozhi-esp32&type=Date" />
- </picture>
-</a>
+- [78/xiaozhi-esp32](https://github.com/78/xiaozhi-esp32): toàn bộ firmware gốc.
+- [TienHuyIoT/xiaozhi-esp32_vietnam](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam): bản tiếng Việt để tham khảo.
+- [LCDWIKI](https://www.lcdwiki.com/Main_Page#ESP32_Display_Module): thông số và sơ đồ bo.

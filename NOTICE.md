@@ -1,6 +1,6 @@
 # Nguồn gốc và giấy phép
 
-Repo này là bản dành cho cộng đồng MakerSG, dựng trên mã nguồn mở. Toàn bộ mã trong repo phát hành theo giấy phép MIT, xem [LICENSE](LICENSE).
+Repo này là bản dành cho cộng đồng MakerSG, dựng trên mã nguồn mở. Mã trong repo phát hành theo giấy phép MIT, xem [LICENSE](LICENSE), trừ các file nêu ở mục [Phần không theo MIT](#phần-không-theo-mit).
 
 | Nguồn | Dùng gì | Giấy phép |
 |---|---|---|
@@ -13,10 +13,25 @@ Repo này là bản dành cho cộng đồng MakerSG, dựng trên mã nguồn m
 - Các board trong `main/boards/makersg/`, tài liệu trong `docs/makersg/`: © 2026 MakerSG, giấy phép MIT.
 - Board S3 của MakerSG viết tiếp từ `main/boards/quandong/`; đầu mỗi file `.cc` có ghi nguồn.
 
+MakerSG giữ bản quyền phần mình viết. Phần còn lại vẫn thuộc các tác giả gốc; MakerSG được dùng, sửa và bán theo giấy phép MIT của họ, không phải là chủ sở hữu.
+
+## Phần không theo MIT
+
+Các file dưới đây có sẵn trong dự án gốc và tự ghi giấy phép khác ở đầu file. Chúng thuộc bo của hãng khác, **không được biên dịch vào firmware của bo MakerSG**.
+
+| File | Giấy phép ghi trong file |
+|---|---|
+| `main/boards/otto-robot/oscillator.*`, `main/boards/lceda-course-examples/eda-robot-pro/oscillator.*`, `main/boards/lceda-course-examples/eda-super-bear/oscillator.*` | GPL |
+| `pin_config.h` trong `main/boards/lilygo/` của `t-cameraplus-s3`, `t-circle-s3`, `t-display-s3-pro-mvsrlora` | GPL 3.0 |
+| `hi8561_driver.h`, `rm69a10_driver.h` trong `main/boards/lilygo/t-display-p4/` | GPL 3.0 |
+| File có dòng `SPDX-License-Identifier: Apache-2.0` | Apache-2.0 |
+
+Không chép các file GPL sang bo MakerSG. Phát hành firmware có chứa chúng thì phải theo điều kiện của GPL.
+
 ## Quy tắc khi phát hành
 
 1. Giữ nguyên các dòng bản quyền gốc trong `LICENSE`. Giấy phép MIT bắt buộc kèm chúng trong mọi bản sao, kể cả bản bán theo máy. MakerSG thêm dòng của mình, không thay dòng cũ.
 2. Chép mã từ nơi khác vào thì thêm một dòng vào bảng trên và giữ phần ghi bản quyền trong file.
-3. Bản `.bin` phát hành phải kèm `LICENSE` và `NOTICE.md`.
+3. Bản `.bin` phát hành phải kèm `LICENSE`, `NOTICE.md` và giấy phép của các thư viện. `scripts/makersg_build.ps1` tự đóng cả ba vào zip; build bằng lệnh khác thì chạy thêm `scripts/makersg_package.py`.
 4. Thư viện do ESP-IDF Component Manager tải về (`managed_components/`) giữ giấy phép riêng. Giấy phép của ESP-SR chỉ cho dùng trên chip Espressif.
 5. MIT không cấp quyền dùng tên và logo. Tên, logo MakerSG thuộc MakerSG; không dùng logo xiaozhi như thể MakerSG là bên phát hành gốc.

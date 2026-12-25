@@ -30,4 +30,10 @@ if ($code -ne 0) { throw "build.py lỗi $code" }
 
 $out = Join-Path $src 'releases'
 New-Item -ItemType Directory -Force $out | Out-Null
-Get-ChildItem (Join-Path $BuildDir 'releases') -Filter "*makersg-$Name*.zip" | Copy-Item -Destination $out -PassThru | ForEach-Object { "Đã chép về: $($_.FullName)" }
+Get-ChildItem (Join-Path $BuildDir 'releases') -Filter "v*_makersg-$Name.zip" | ForEach-Object {
+    # Đóng lại zip kèm giấy phép; bản phát hành bắt buộc có, xem NOTICE.md
+    $zip = Join-Path $out $_.Name
+    python (Join-Path $src 'scripts\makersg_package.py') $_.FullName $zip --components (Join-Path $BuildDir 'managed_components') --idf $IdfPath
+    if ($LASTEXITCODE -ne 0) { throw "Đóng gói giấy phép lỗi: $($_.Name)" }
+    "Đã đóng gói: $zip"
+}
