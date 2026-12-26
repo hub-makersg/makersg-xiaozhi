@@ -51,6 +51,9 @@ class MakersgPackageTests(unittest.TestCase):
         self.assertIn("Dùng cho: ESP-IDF, a/apache 1.0.0", text)
         self.assertIn("MIT body", text)
         self.assertIn("c/declared 2.0.0: Apache-2.0", text)
+        for name in ("HankenGrotesk", "Lucide"):
+            self.assertIn(f"- {name} (phông, biểu tượng", text)
+        self.assertIn("SIL OPEN FONT LICENSE", text.upper())
 
     def test_component_without_any_license_is_rejected(self):
         self.add_component("x__unknown")

@@ -11,6 +11,8 @@ Bản `-touch` nạp vào bo không có cảm ứng vẫn chạy: máy ghi một
 
 Mã viết tiếp từ `main/boards/quandong/esp32-s3-spi-4.0` (78/xiaozhi-esp32, MIT).
 
+Giao diện dùng chung cho ba cỡ màn: [GIAO-DIEN.md](../../../../docs/makersg/GIAO-DIEN.md).
+
 ## Trạng thái
 
 | Ngày | Bản | Kết quả |
@@ -18,6 +20,7 @@ Mã viết tiếp từ `main/boards/quandong/esp32-s3-spi-4.0` (78/xiaozhi-esp32
 | 24/12/2026 | mã khởi đầu | chưa build, chưa nạp lên bo |
 | 24/12/2026 | cả hai bản, thêm LED, đo pin, cảm ứng lỗi không treo máy | chưa build (máy chưa có ESP-IDF 6), chưa nạp lên bo. File board qua kiểm cú pháp bằng trình biên dịch của ESP-IDF 5.5.1 |
 | 24/12/2026 | cả hai bản, commit `c1108dad`, tiếng Việt | build được bằng ESP-IDF 6.1.1, không có cảnh báo; phân vùng ứng dụng còn trống 33%. Chưa nạp lên bo |
+| 26/12/2026 | `s3-lcd-4.0-touch`, `s3-lcd-4.0`, tiếng Việt, giao diện MakerSG (MakerSG, Đôi mắt), xoay màn bốn hướng | build được bằng ESP-IDF 6.1.1. `xiaozhi.bin` 3.207.856 và 3.198.960 byte, phân vùng ứng dụng còn trống 22%. Giao diện đã chạy thử trên máy tính. Bản cảm ứng đã nạp lên bo ES3C40P: khởi động được, nhận chip cảm ứng và ES8311, phát Wi-Fi cài đặt. Người dùng xác nhận hình và cảm ứng đúng ở cả bốn hướng xoay. Đã nối Wi-Fi, kích hoạt và trả lời bằng tiếng Việt |
 
 ## Bảng chân
 
@@ -49,7 +52,7 @@ Trang LCDWIKI ghi IO6 là "data out" và IO8 là "data in". Đó là tên tính 
 ## Cảm ứng
 
 - Chip FT6336U, địa chỉ I2C `0x38`. Datasheet ghi cần 300 ms sau reset mới bắt đầu báo điểm chạm, còn driver chỉ chờ 10 ms. Mã board tự reset và chờ đủ, nên bản `-touch` khởi động lâu hơn khoảng 0,3 giây.
-- **Chiều cảm ứng chưa xác nhận.** `DISPLAY_MIRROR_X=true` khớp với lệnh `0x36 = 0x48` trong mã khởi tạo màn của hãng. Lệnh này chỉ đổi chiều quét của màn, không đổi toạ độ cảm ứng, nên cảm ứng giữ nguyên không lật, giống board gốc. Tài liệu LCDWIKI không ghi chiều toạ độ. Nếu chạm bị ngược, sửa `TOUCH_MIRROR_X`, `TOUCH_MIRROR_Y` hoặc `TOUCH_SWAP_XY` trong `config.h`.
+- **Chiều cảm ứng đã thử đúng trên bo ngày 26/12/2026.** `DISPLAY_MIRROR_X=true` khớp với lệnh `0x36 = 0x48` trong mã khởi tạo màn của hãng. Lệnh này chỉ đổi chiều quét của màn, không đổi toạ độ cảm ứng, nên cảm ứng giữ nguyên không lật, giống board gốc. Tài liệu LCDWIKI không ghi chiều toạ độ. Nếu chạm bị ngược, sửa `TOUCH_MIRROR_X`, `TOUCH_MIRROR_Y` hoặc `TOUCH_SWAP_XY` trong `config.h`.
 
 ## Pin
 
@@ -95,7 +98,7 @@ python -m esptool --chip esp32s3 --port COM5 read_flash 0x0 0x1000000 backup.bin
 
 ## Cần thử trên bo thật
 
-Chưa mục nào được thử. Thử xong thì ghi ngày, bản và kết quả vào bảng trạng thái.
+Ngày 26/12/2026 đạt các mục "Màn", "Cảm ứng nhận chip" và "Chiều cảm ứng" (bản `-touch`; người dùng xem và chạm thử ở cả bốn hướng, không đo toạ độ). Các mục còn lại chưa thử đủ. Thử xong thì ghi ngày, bản và kết quả vào bảng trạng thái.
 
 | Mục | Cách thử | Đạt khi |
 |---|---|---|
@@ -109,7 +112,8 @@ Chưa mục nào được thử. Thử xong thì ghi ngày, bản và kết qu�
 | Từ đánh thức | Gọi "Hi ESP" (mặc định của bản tiếng Việt) | máy chuyển sang nghe |
 | Mic | Nói cách 1 m | nhận đúng câu |
 | Loa | Nghe trả lời ở âm lượng 50% và 100% | rõ, không rè; để ý tiếng xì lúc im lặng vì ampli luôn bật |
-| LED | Xem lúc cài Wi-Fi, đang nghe, đang nói | đổi màu theo trạng thái |
+| LED | Xem lúc cài Wi-Fi, đang nghe, đang nói | xanh dương, vàng, xanh lá |
+| Giao diện | Chạm khuôn mặt để nói, mở cài đặt, kéo âm lượng và độ sáng, đổi nền, đổi nhân vật | chạm đâu trúng đó; tắt mở máy còn nguyên lựa chọn; miệng và tay cử động đều |
 | Pin | Đo điện áp pin bằng đồng hồ, so với IO9 nhân 2 | lệch không quá 0,1 V |
 | Báo sạc | Cắm rồi rút USB khi có pin | biểu tượng đổi sau vài phút |
 | Chạy lâu | Để 1 giờ có trò chuyện | không tự khởi động lại |

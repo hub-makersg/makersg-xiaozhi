@@ -6,11 +6,14 @@ Repo này là bản dành cho cộng đồng MakerSG, dựng trên mã nguồn m
 |---|---|---|
 | [78/xiaozhi-esp32](https://github.com/78/xiaozhi-esp32) | Toàn bộ firmware gốc, bản 2.6.0 (commit `caf76ef1`) | MIT, © 2025 Shenzhen Xinzhi Future Technology Co., Ltd. và Project Contributors |
 | [TienHuyIoT/xiaozhi-esp32_vietnam](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam) | Tham khảo bản tiếng Việt và board ES3N28P. Chưa chép mã nào vào repo này | MIT, cùng nội dung LICENSE với bản gốc |
+| [Hanken Grotesk](https://github.com/marcologous/hanken-grotesk) | Chữ trên màn hình, đã đổi thành ảnh trong `main/boards/makersg/ui/fonts.c` | OFL 1.1, xem `main/boards/makersg/ui/licenses/` |
+| [Lucide](https://lucide.dev) | Biểu tượng Wi-Fi, mic, loa… trong `sprites_icons.cc`, vẽ lại theo nét của Lucide | ISC |
 | [LCDWIKI](https://www.lcdwiki.com/Main_Page#ESP32_Display_Module) | Tra thông số và chân bo | Chỉ tham khảo, không chép tài liệu của họ vào repo |
 
 ## Phần của MakerSG
 
-- Các board trong `main/boards/makersg/`, tài liệu trong `docs/makersg/`: © 2026 MakerSG, giấy phép MIT.
+- Các board trong `main/boards/makersg/`, tài liệu trong `docs/makersg/`: © 2026 MakerSG, giấy phép MIT. Riêng phông trong `ui/fonts.c` giữ giấy phép OFL 1.1: được bán kèm máy, không được bán riêng phông.
+- Nhân vật MakerSG và Đôi mắt trong `main/boards/makersg/ui/` do MakerSG vẽ. Logo MakerSG ở màn bật máy không theo MIT; đổi thành logo của bạn nếu làm sản phẩm riêng.
 - Board S3 của MakerSG viết tiếp từ `main/boards/quandong/`; đầu mỗi file `.cc` có ghi nguồn.
 
 MakerSG giữ bản quyền phần mình viết. Phần còn lại vẫn thuộc các tác giả gốc; MakerSG được dùng, sửa và bán theo giấy phép MIT của họ, không phải là chủ sở hữu.

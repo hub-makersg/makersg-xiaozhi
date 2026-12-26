@@ -57,7 +57,8 @@
 #define DISPLAY_OFFSET_X 0
 #define DISPLAY_OFFSET_Y 0
 
-#define DISPLAY_BUFFER_LINES 80
+// Hai bộ đệm cỡ này nằm trong RAM trong: một để vẽ, một để xoay màn.
+#define DISPLAY_BUFFER_LINES 40
 #define DISPLAY_BUFFER_SIZE (DISPLAY_WIDTH * DISPLAY_BUFFER_LINES)
 
 // Cảm ứng trong ST77922, chung bus I2C với ES8311 và giắc I2C mở rộng

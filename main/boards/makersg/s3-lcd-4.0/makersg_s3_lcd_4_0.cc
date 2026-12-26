@@ -6,7 +6,8 @@
 #include "codecs/es8311_audio_codec.h"
 #include "config.h"
 #include "display/lcd_display.h"
-#include "led/single_led.h"
+#include "makersg_display.h"
+#include "makersg_led.h"
 #include "wifi_board.h"
 
 #include <driver/i2c_master.h>
@@ -28,7 +29,7 @@ class MakersgS3Lcd40Board : public WifiBoard {
 private:
     Button boot_button_;
     i2c_master_bus_handle_t i2c_bus_ = nullptr;
-    LcdDisplay* display_ = nullptr;
+    MakersgDisplay<SpiLcdDisplay>* display_ = nullptr;
     AdcBatteryMonitor* battery_monitor_ = nullptr;
 
     // IO1 bật ampli ở mức thấp, phải kéo xuống ngay lúc khởi tạo
@@ -101,9 +102,9 @@ private:
         esp_lcd_panel_mirror(panel, DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y);
         esp_lcd_panel_disp_on_off(panel, true);
 
-        display_ = new SpiLcdDisplay(panel_io, panel, DISPLAY_WIDTH, DISPLAY_HEIGHT,
-                                     DISPLAY_OFFSET_X, DISPLAY_OFFSET_Y, DISPLAY_MIRROR_X,
-                                     DISPLAY_MIRROR_Y, DISPLAY_SWAP_XY);
+        display_ = new MakersgDisplay<SpiLcdDisplay>(
+            panel_io, panel, DISPLAY_WIDTH, DISPLAY_HEIGHT, DISPLAY_OFFSET_X, DISPLAY_OFFSET_Y,
+            DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y, DISPLAY_SWAP_XY);
     }
 
 #if CONFIG_MAKERSG_BOARD_TOUCH
@@ -163,6 +164,7 @@ private:
             esp_lcd_panel_io_del(tp_io);
             return;
         }
+        display_->SetTouch(true);
         ESP_LOGI(TAG, "Touch controller FT6336U ready");
     }
 #endif  // CONFIG_MAKERSG_BOARD_TOUCH
@@ -182,10 +184,12 @@ private:
             }
             app.ToggleChatState();
         });
+        // Giữ BOOT 3 giây để đổi Wi-Fi, dùng được cả khi máy đang ở màn chờ.
+        boot_button_.OnLongPress([this]() { EnterWifiConfigMode(); });
     }
 
 public:
-    MakersgS3Lcd40Board() : boot_button_(BOOT_BUTTON_GPIO) {
+    MakersgS3Lcd40Board() : boot_button_(BOOT_BUTTON_GPIO, false, 3000) {
         InitializeAudioEnable();
         InitializeI2c();
         InitializeSpi();
@@ -195,6 +199,7 @@ public:
 #endif
         InitializeBatteryMonitor();
         InitializeButtons();
+        display_->RegisterTools();
         GetBacklight()->RestoreBrightness();
     }
 
@@ -209,7 +214,7 @@ public:
     virtual Display* GetDisplay() override { return display_; }
 
     virtual Led* GetLed() override {
-        static SingleLed led(BUILTIN_LED_GPIO);
+        static MakersgLed led(BUILTIN_LED_GPIO);
         return &led;
     }
 

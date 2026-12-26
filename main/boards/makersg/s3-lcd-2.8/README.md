@@ -9,13 +9,14 @@ Firmware cho hai bo LCDWIKI 2.8" ([trang hãng](https://www.lcdwiki.com/2.8inch_
 
 ESP32-S3, flash 16 MB, PSRAM 8 MB, màn IPS ILI9341V 240×320 đặt ngang thành 320×240.
 
-Mã viết tiếp từ `main/boards/quandong/esp32-s3-spi-2.8`. Phần chạm để nói lấy từ `main/boards/guition/jc4827w543`.
+Mã viết tiếp từ `main/boards/quandong/esp32-s3-spi-2.8`. Giao diện: [GIAO-DIEN.md](../../../../docs/makersg/GIAO-DIEN.md).
 
 ## Cách dùng
 
 - **Nút BOOT:** bấm để bắt đầu hoặc dừng trò chuyện. Bấm lúc máy đang khởi động để vào cài đặt Wi-Fi.
-- **Chạm màn (bản touch):** chạm chỗ nào cũng được, tác dụng như nút BOOT khi máy đã chạy. Kéo để cuộn tin nhắn thì không tính là chạm.
-- **LED:** xanh dương nháy khi khởi động hoặc cài Wi-Fi, đỏ khi đang nghe, xanh lá khi đang nói, tắt khi rảnh.
+- **Giữ BOOT 3 giây:** vào cài đặt Wi-Fi.
+- **Chạm màn (bản touch):** chạm bất cứ đâu ở màn chờ hoặc lúc trò chuyện, tác dụng như nút BOOT. Biểu tượng thanh trượt ở góc trên mở cài đặt: âm lượng, độ sáng, nền, nhân vật.
+- **LED:** xanh dương nháy khi khởi động hoặc cài Wi-Fi, vàng khi đang nghe, xanh lá khi đang nói, tắt khi rảnh.
 - **Pin:** biểu tượng pin ở thanh trạng thái, pin yếu thì có thông báo và tiếng kêu.
 
 Nạp nhầm bản touch lên ES3N28P thì máy ghi cảnh báo `No FT6336G at 0x38` rồi chạy tiếp, không treo.
@@ -103,9 +104,11 @@ python -m esptool --chip esp32s3 -p COM5 -b 460800 write-flash 0x0 merged-binary
 Ghi mã bo, ngày và kết quả vào bảng trạng thái.
 
 - [ ] **Màn:** hình không ngược, không bị soi gương; màu đúng (đỏ ra đỏ, nền không bị đảo); đủ 320×240, không lệch viền.
-- [ ] **Chiều cảm ứng:** chạm bốn góc, xem dòng log `Tap at x,y`. Trên trái gần `0,0`, trên phải gần `319,0`, dưới trái gần `0,239`, dưới phải gần `319,239`.
-- [ ] **Chạm để nói:** chạm một lần bắt đầu nghe, chạm lần nữa dừng. Chạm lên bong bóng tin nhắn cũng được.
-- [ ] **Kéo cuộn:** kéo tin nhắn không làm bật hoặc tắt trò chuyện.
+- [ ] **Chiều cảm ứng:** chạm bốn góc, mở cài đặt rồi chạm nút Quay lại (góc trên trái) và bốn nút phía dưới. Chạm đâu trúng đó là đúng chiều.
+- [ ] **Chạm để nói:** chạm một lần bắt đầu nghe, chạm lần nữa dừng. Thử chạm đúng khuôn mặt, chữ và vùng nền.
+- [ ] **Cài đặt:** kéo âm lượng và độ sáng, đổi nền, đổi nhân vật; tắt mở máy, các lựa chọn còn nguyên.
+- [ ] **Chuyển động:** miệng và tay cử động đều, tiếng nói không ngắt.
+- [ ] **Mã QR:** quét bằng iPhone và Android, điện thoại vào được Wi-Fi của máy.
 - [ ] **Không có cảm ứng:** nạp bản touch lên ES3N28P, máy vẫn chạy và có cảnh báo trong log.
 - [ ] **Mic:** gọi từ đánh thức và nói câu dài, máy nhận đúng.
 - [ ] **Loa:** tiếng rõ, không rè; nghe thử tiếng xì khi máy rảnh vì ampli luôn bật.
@@ -123,3 +126,4 @@ Ghi mã bo, ngày và kết quả vào bảng trạng thái.
 | 24/12/2026 | `s3-lcd-2.8-touch`, `s3-lcd-2.8`: thêm cảm ứng, LED, đo pin | chưa build vì máy chưa có ESP-IDF 6; mới kiểm cú pháp file board bằng trình biên dịch của ESP-IDF 5.5. Chưa nạp lên bo |
 | 24/12/2026 | `s3-lcd-2.8-touch`, tiếng Việt | build được bằng ESP-IDF 6.1.1, không có cảnh báo biên dịch. `xiaozhi.bin` 2.755.472 byte, phân vùng ứng dụng còn trống 33%. Chưa nạp lên bo |
 | 24/12/2026 | `s3-lcd-2.8`, tiếng Việt | build được bằng ESP-IDF 6.1.1, không có cảnh báo biên dịch. `xiaozhi.bin` 2.746.320 byte, phân vùng ứng dụng còn trống 33%. Chưa nạp lên bo |
+| 26/12/2026 | `s3-lcd-2.8-touch`, `s3-lcd-2.8`, tiếng Việt, giao diện MakerSG (MakerSG, Đôi mắt), xoay màn bốn hướng | build được bằng ESP-IDF 6.1.1. `xiaozhi.bin` 3.183.792 và 3.174.992 byte, phân vùng ứng dụng còn trống 23%. Giao diện đã chạy thử trên máy tính. Bản cảm ứng đã nạp lên bo ES3C28P: khởi động, nối Wi-Fi và vào màn chờ được. Mic và loa mới thử ở bản giao diện trước đó. Phần xoay màn, màu và chuyển động chưa thử trên bo |

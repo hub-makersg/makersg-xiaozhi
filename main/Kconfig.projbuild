@@ -705,6 +705,13 @@ choice BOARD_TYPE
         depends on IDF_TARGET_ESP32S3
 endchoice
 
+config WIFI_CONFIG_AP_PREFIX
+    string "Name prefix of the Wi-Fi setup hotspot"
+    default "MakerSG" if BOARD_TYPE_MAKERSG_S3_LCD_2_8 || BOARD_TYPE_MAKERSG_S3_LCD_3_5 || BOARD_TYPE_MAKERSG_S3_LCD_4_0
+    default "Xiaozhi"
+    help
+        The hotspot is named "<prefix>-<last 2 MAC bytes>". Also used as the DHCP hostname.
+
 config MAKERSG_BOARD_TOUCH
     bool "MakerSG board has a touch panel"
     default y

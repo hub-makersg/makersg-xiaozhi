@@ -15,6 +15,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 LICENSE_NAME = re.compile(r"^(licen[cs]e|copying|notice)", re.IGNORECASE)
 RULE = "=" * 78
+# Phông và biểu tượng đã đổi sang ảnh, nằm thẳng trong mã giao diện MakerSG
+UI_LICENSES = REPO / "main/boards/makersg/ui/licenses"
 
 
 def read_text(path: Path) -> str:
@@ -52,6 +54,11 @@ def third_party_text(components: Path, idf: Path) -> str:
             bodies.setdefault(read_text(path), []).append(title)
         note = "" if files else " (thư viện không kèm file giấy phép, ghi theo idf_component.yml)"
         index.append(f"- {title}: {declared or 'xem nội dung bên dưới'}{note}")
+
+    for path in sorted(UI_LICENSES.glob("*.txt")):
+        kind, _, title = path.stem.partition("-")
+        bodies.setdefault(read_text(path), []).append(f"{title} (giao diện MakerSG)")
+        index.append(f"- {title} (phông, biểu tượng của giao diện MakerSG): {kind}")
 
     parts = [
         "GIẤY PHÉP CỦA THƯ VIỆN BÊN THỨ BA",

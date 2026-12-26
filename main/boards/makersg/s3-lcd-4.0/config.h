@@ -53,7 +53,7 @@
 
 // Cảm ứng điện dung FT6336U, chung I2C0 với ES8311 và cổng I2C mở rộng.
 // Toạ độ thô của chip theo chiều dọc của tấm cảm ứng, không đi qua MADCTL của ST7796S, nên
-// DISPLAY_MIRROR_X không kéo theo TOUCH_MIRROR_X. Chưa thử trên bo: chạm 4 góc để kiểm.
+// DISPLAY_MIRROR_X không kéo theo TOUCH_MIRROR_X. Đã thử đúng trên bo ngày 26/12/2026.
 #define TOUCH_RST_PIN GPIO_NUM_18
 #define TOUCH_INT_PIN GPIO_NUM_17
 #define TOUCH_SWAP_XY false

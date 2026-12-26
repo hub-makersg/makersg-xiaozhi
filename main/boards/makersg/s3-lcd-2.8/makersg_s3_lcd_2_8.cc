@@ -1,6 +1,5 @@
 // MakerSG board, derived from main/boards/quandong/esp32-s3-spi-2.8/quandong_s3_dev_board.cc
-// (78/xiaozhi-esp32, MIT). Tap-to-talk display adapted from
-// main/boards/guition/jc4827w543/jc4827w543_board.cc (same repo, MIT).
+// (78/xiaozhi-esp32, MIT).
 #include "adc_battery_monitor.h"
 #include "application.h"
 #include "button.h"
@@ -8,7 +7,8 @@
 #include "config.h"
 #include "display/lcd_display.h"
 #include "esp_lcd_ili9341.h"
-#include "led/single_led.h"
+#include "makersg_display.h"
+#include "makersg_led.h"
 #include "wifi_board.h"
 
 #include <esp_lcd_panel_vendor.h>
@@ -52,61 +52,13 @@ static const ili9341_lcd_init_cmd_t vendor_specific_init[] = {
      15, 0},
 };
 
-#if CONFIG_MAKERSG_BOARD_TOUCH
-// Giao diện gốc không gắn sự kiện chạm nào. Ở đây chạm bất kỳ chỗ nào trên màn cũng như bấm
-// BOOT: bắt đầu hoặc dừng trò chuyện. Kéo để cuộn tin nhắn không tính là chạm.
-class TapToTalkDisplay : public SpiLcdDisplay {
-public:
-    using SpiLcdDisplay::SpiLcdDisplay;
-
-    void SetupUI() override {
-        SpiLcdDisplay::SetupUI();
-        DisplayLockGuard lock(this);
-
-        // LVGL chỉ gửi sự kiện cho vật trên cùng dưới ngón tay, nên phải gắn cho cả ba lớp.
-        for (lv_obj_t* obj : {lv_screen_active(), container_, content_}) {
-            if (obj == nullptr) {
-                continue;
-            }
-            lv_obj_add_flag(obj, LV_OBJ_FLAG_CLICKABLE);
-            lv_obj_add_event_cb(obj, OnTap, LV_EVENT_CLICKED, nullptr);
-        }
-
-        // Bong bóng tin nhắn sinh ra sau, cho chúng chuyển sự kiện chạm lên vùng tin nhắn.
-        if (content_ != nullptr) {
-            lv_obj_add_event_cb(
-                content_,
-                [](lv_event_t* e) {
-                    auto chat = static_cast<lv_obj_t*>(lv_event_get_user_data(e));
-                    uint32_t count = lv_obj_get_child_count(chat);
-                    if (count > 0) {
-                        lv_obj_add_flag(lv_obj_get_child(chat, count - 1),
-                                        LV_OBJ_FLAG_EVENT_BUBBLE);
-                    }
-                },
-                LV_EVENT_CHILD_CREATED, content_);
-        }
-    }
-
-private:
-    static void OnTap(lv_event_t* e) {
-        lv_point_t point = {};
-        lv_indev_get_point(lv_event_get_indev(e), &point);
-        ESP_LOGI(TAG, "Tap at %d,%d", static_cast<int>(point.x), static_cast<int>(point.y));
-        // ToggleChatState chỉ đặt cờ sự kiện, gọi từ tác vụ LVGL được.
-        Application::GetInstance().ToggleChatState();
-    }
-};
-using BoardDisplay = TapToTalkDisplay;
-#else
-using BoardDisplay = SpiLcdDisplay;
-#endif
+using BoardDisplay = MakersgDisplay<SpiLcdDisplay>;
 
 class MakersgS3Lcd28Board : public WifiBoard {
 private:
     i2c_master_bus_handle_t codec_i2c_bus_;
     Button boot_button_;
-    LcdDisplay* display_ = nullptr;
+    BoardDisplay* display_ = nullptr;
     AdcBatteryMonitor* battery_monitor_ = nullptr;
 
     void InitializeI2c() {
@@ -159,6 +111,8 @@ private:
             }
             app.ToggleChatState();
         });
+        // Giữ BOOT 3 giây để đổi Wi-Fi, dùng được cả khi máy đang ở màn chờ.
+        boot_button_.OnLongPress([this]() { EnterWifiConfigMode(); });
     }
 
     void InitializeIli9341Display() {
@@ -267,12 +221,13 @@ private:
             esp_lcd_panel_io_del(tp_io);
             return;
         }
+        display_->SetTouch(true);
         ESP_LOGI(TAG, "FT6336G ready");
     }
 #endif
 
 public:
-    MakersgS3Lcd28Board() : boot_button_(BOOT_BUTTON_GPIO) {
+    MakersgS3Lcd28Board() : boot_button_(BOOT_BUTTON_GPIO, false, 3000) {
         InitializeI2c();
         InitializeSpi();
         InitializeAudioPaEnable();
@@ -282,7 +237,8 @@ public:
 #endif
         InitializeBatteryMonitor();
         InitializeButtons();
-        GetBacklight()->SetBrightness(100);
+        display_->RegisterTools();
+        GetBacklight()->RestoreBrightness();
     }
 
     virtual AudioCodec* GetAudioCodec() override {
@@ -294,7 +250,7 @@ public:
     }
 
     virtual Led* GetLed() override {
-        static SingleLed led(BUILTIN_LED_GPIO);
+        static MakersgLed led(BUILTIN_LED_GPIO);
         return &led;
     }
 

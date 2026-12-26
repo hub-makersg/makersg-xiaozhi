@@ -6,7 +6,8 @@
 #include "codecs/es8311_audio_codec.h"
 #include "config.h"
 #include "display/lcd_display.h"
-#include "led/single_led.h"
+#include "makersg_display.h"
+#include "makersg_led.h"
 #include "wifi_board.h"
 
 #include <driver/i2c_master.h>
@@ -241,8 +242,15 @@ static const st77922_lcd_init_cmd_t lcd_init_cmds[] = {
 // clang-format on
 
 // ST77922 bắt buộc vùng vẽ theo trục X chia hết cho 4 điểm ảnh, nếu không hình bị vỡ.
+// Xoay 90 hoặc 270 độ thì trục X của tấm màn là trục Y của giao diện.
 static void st77922_rounder_cb(lv_event_t* e) {
     lv_area_t* area = (lv_area_t*)lv_event_get_param(e);
+    const auto rotation = lv_display_get_rotation(static_cast<lv_display_t*>(lv_event_get_target(e)));
+    if (rotation == LV_DISPLAY_ROTATION_90 || rotation == LV_DISPLAY_ROTATION_270) {
+        area->y1 = (area->y1 >> 2) << 2;
+        area->y2 = ((area->y2 >> 2) << 2) + 3;
+        return;
+    }
     area->x1 = (area->x1 >> 2) << 2;
     area->x2 = ((area->x2 >> 2) << 2) + 3;
 }
@@ -279,7 +287,8 @@ private:
                 {
                     .buff_dma = 1,
                     .buff_spiram = 0,
-                    .sw_rotate = 0,
+                    // ST77922 nối QSPI không đổi được trục X, Y nên phải xoay bằng phần mềm.
+                    .sw_rotate = 1,
                     .swap_bytes = 1,
                     .full_refresh = 0,
                     .direct_mode = 0,
@@ -308,7 +317,7 @@ class MakersgS3Lcd35Board : public WifiBoard {
 private:
     Button boot_button_;
     i2c_master_bus_handle_t i2c_bus_;
-    St77922Display* display_ = nullptr;
+    MakersgDisplay<St77922Display>* display_ = nullptr;
     AdcBatteryMonitor* battery_monitor_ = nullptr;
 #if CONFIG_MAKERSG_BOARD_TOUCH
     St77922Touch touch_;
@@ -377,9 +386,9 @@ private:
         ESP_ERROR_CHECK(esp_lcd_panel_mirror(panel, DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y));
         ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(panel, true));
 
-        display_ = new St77922Display(panel_io, panel, DISPLAY_WIDTH, DISPLAY_HEIGHT,
-                                      DISPLAY_OFFSET_X, DISPLAY_OFFSET_Y, DISPLAY_MIRROR_X,
-                                      DISPLAY_MIRROR_Y, DISPLAY_SWAP_XY);
+        display_ = new MakersgDisplay<St77922Display>(
+            panel_io, panel, DISPLAY_WIDTH, DISPLAY_HEIGHT, DISPLAY_OFFSET_X, DISPLAY_OFFSET_Y,
+            DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y, DISPLAY_SWAP_XY);
     }
 
 #if CONFIG_MAKERSG_BOARD_TOUCH
@@ -394,6 +403,7 @@ private:
         lv_indev_set_user_data(indev, &touch_);
         lv_indev_set_read_cb(indev, St77922Touch::ReadCallback);
         lv_indev_set_display(indev, lv_display_get_default());
+        display_->SetTouch(true);
     }
 #endif
 
@@ -413,10 +423,12 @@ private:
             }
             app.ToggleChatState();
         });
+        // Giữ BOOT 3 giây để đổi Wi-Fi, dùng được cả khi máy đang ở màn chờ.
+        boot_button_.OnLongPress([this]() { EnterWifiConfigMode(); });
     }
 
 public:
-    MakersgS3Lcd35Board() : boot_button_(BOOT_BUTTON_GPIO) {
+    MakersgS3Lcd35Board() : boot_button_(BOOT_BUTTON_GPIO, false, 3000) {
         InitializeI2c();
         InitializeQspiBus();
         InitializeLcdDisplay();
@@ -425,6 +437,7 @@ public:
 #endif
         InitializeButtons();
         InitializeBatteryMonitor();
+        display_->RegisterTools();
         GetBacklight()->RestoreBrightness();
     }
 
@@ -444,7 +457,7 @@ public:
     }
 
     virtual Led* GetLed() override {
-        static SingleLed led(BUILTIN_LED_GPIO);
+        static MakersgLed led(BUILTIN_LED_GPIO);
         return &led;
     }
 

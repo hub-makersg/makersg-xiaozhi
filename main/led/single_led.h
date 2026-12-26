@@ -17,7 +17,7 @@ public:
 
     void OnStateChanged() override;
 
-private:
+protected:
     std::mutex mutex_;
     TaskHandle_t blink_task_ = nullptr;
     led_strip_handle_t led_strip_ = nullptr;

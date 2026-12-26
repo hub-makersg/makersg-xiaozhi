@@ -13,6 +13,8 @@ Nếu cảm ứng không trả lời, bản `-touch` ghi cảnh báo trong log, 
 
 Mã viết tiếp từ `main/boards/quandong/esp32-s3-qspi-3.5` (78/xiaozhi-esp32, MIT).
 
+Giao diện dùng chung cho ba cỡ màn: [GIAO-DIEN.md](../../../../docs/makersg/GIAO-DIEN.md).
+
 ## Trạng thái
 
 | Ngày | Bản | Kết quả |
@@ -21,6 +23,7 @@ Mã viết tiếp từ `main/boards/quandong/esp32-s3-qspi-3.5` (78/xiaozhi-esp3
 | 24/12/2026 | cả hai bản, thêm LED, đo pin, cảm ứng lỗi không treo máy | chưa build (máy chưa có ESP-IDF 6), chưa nạp lên bo. Riêng file board biên dịch được bằng trình biên dịch của ESP-IDF 5.5.1, không có cảnh báo |
 | 24/12/2026 | `s3-lcd-3.5-touch`, tiếng Việt | build được bằng ESP-IDF 6.1.1, không có cảnh báo biên dịch. `xiaozhi.bin` 2.766.864 byte, phân vùng ứng dụng còn trống 33%. Chưa nạp lên bo |
 | 24/12/2026 | `s3-lcd-3.5`, tiếng Việt | build được bằng ESP-IDF 6.1.1, không có cảnh báo biên dịch. `xiaozhi.bin` 2.765.360 byte, phân vùng ứng dụng còn trống 33%. Chưa nạp lên bo |
+| 26/12/2026 | `s3-lcd-3.5-touch`, `s3-lcd-3.5`, tiếng Việt, giao diện MakerSG (MakerSG, Đôi mắt), xoay màn bốn hướng | build được bằng ESP-IDF 6.1.1. `xiaozhi.bin` 3.219.760 và 3.218.288 byte, phân vùng ứng dụng còn trống 22%. Giao diện đã chạy thử trên máy tính. Chưa nạp lên bo. Bản này xoay màn bằng phần mềm và giảm bộ đệm vẽ từ 80 xuống 40 dòng, cần xem độ mượt trên bo |
 
 ## Bảng chân
 
@@ -82,7 +85,7 @@ ST77922 không đổi được trục X/Y, nên firmware chỉ chạy màn dọc
 
 ## LED và pin
 
-- LED2 là WS2812B ở IO40, dùng lớp `SingleLed`. LED chạy nguồn 5 V còn tín hiệu là 3,3 V, nên cần thử xem màu có ổn định không.
+- LED2 là WS2812B ở IO40, dùng lớp `MakersgLed`: vàng khi nghe, xanh lá khi nói, xanh dương khi kết nối. LED chạy nguồn 5 V còn tín hiệu là 3,3 V, nên cần thử xem màu có ổn định không.
 - Theo sơ đồ mạch, R14 = R15 = 100K, nên IO8 đọc một nửa điện áp pin. Sổ tay người dùng vẽ 200K/200K, tỉ lệ vẫn là nhân 2.
 - Chân báo sạc của TP4054 không nối về ESP32. Trạng thái sạc là ước lượng từ chiều tăng giảm của điện áp, có thể chậm vài phút.
 - Cắm USB mà không lắp pin thì số đo là điện áp của mạch sạc, không có ý nghĩa.
@@ -136,7 +139,8 @@ Chưa mục nào được thử. Thử xong thì ghi ngày, mã bo, bản và k�
 | Mic | Nói cách 1 m | nhận đúng câu |
 | Loa | Nghe trả lời ở âm lượng 50% và 100% (bo NS phải gắn thêm loa) | rõ, không rè |
 | Vừa chạm vừa nghe | Chạm liên tục lúc máy đang nói | tiếng không ngắt, không có lỗi I2C |
-| LED | Xem lúc cài Wi-Fi, đang nghe, đang nói | đổi màu theo trạng thái, không chập chờn |
+| LED | Xem lúc cài Wi-Fi, đang nghe, đang nói | xanh dương, vàng, xanh lá; không chập chờn |
+| Giao diện | Chạm khuôn mặt để nói, mở cài đặt, kéo âm lượng và độ sáng, đổi nền, đổi nhân vật | chạm đâu trúng đó; tắt mở máy còn nguyên lựa chọn; miệng và tay cử động đều |
 | Pin | Đo điện áp pin bằng đồng hồ, so với IO8 nhân 2 | lệch không quá 0,1 V |
 | Báo sạc | Cắm rồi rút USB khi có pin | biểu tượng đổi sau vài phút |
 | Chạy lâu | Để 1 giờ có trò chuyện | không tự khởi động lại |

@@ -191,17 +191,14 @@ elseif(CONFIG_BOARD_TYPE_MAKERSG_S3_LCD_2_8)
     set(BOARD_DIR "makersg/s3-lcd-2.8")
     set(BUILTIN_TEXT_FONT font_noto_sans_basic_20_4)
     set(BUILTIN_ICON_FONT font_material_symbols_20_4)
-    set(DEFAULT_EMOJI_COLLECTION noto-color-emoji_128)
 elseif(CONFIG_BOARD_TYPE_MAKERSG_S3_LCD_3_5)
     set(BOARD_DIR "makersg/s3-lcd-3.5")
     set(BUILTIN_TEXT_FONT font_noto_sans_basic_20_4)
     set(BUILTIN_ICON_FONT font_material_symbols_20_4)
-    set(DEFAULT_EMOJI_COLLECTION noto-color-emoji_128)
 elseif(CONFIG_BOARD_TYPE_MAKERSG_S3_LCD_4_0)
     set(BOARD_DIR "makersg/s3-lcd-4.0")
     set(BUILTIN_TEXT_FONT font_noto_sans_basic_20_4)
     set(BUILTIN_ICON_FONT font_material_symbols_20_4)
-    set(DEFAULT_EMOJI_COLLECTION noto-color-emoji_128)
 elseif(CONFIG_BOARD_TYPE_MAKERSG_ESP32_LCD)
     set(BOARD_DIR "makersg/esp32-lcd")
     set(BUILTIN_TEXT_FONT font_noto_sans_basic_14_1)
@@ -1042,6 +1039,19 @@ file(GLOB BOARD_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/boards/${BOARD_DIR}/*.c
 )
 list(APPEND SOURCES ${BOARD_SOURCES})
+
+# The MakerSG S3 LCD boards share one UI
+if(BOARD_DIR MATCHES "^makersg/s3-lcd-")
+    file(GLOB MAKERSG_UI_SOURCES
+        ${CMAKE_CURRENT_SOURCE_DIR}/boards/makersg/ui/*.cc
+        ${CMAKE_CURRENT_SOURCE_DIR}/boards/makersg/ui/*.c
+    )
+    list(APPEND SOURCES ${MAKERSG_UI_SOURCES})
+    list(APPEND INCLUDE_DIRS
+        ${CMAKE_CURRENT_SOURCE_DIR}/boards/makersg/ui
+        ${CMAKE_CURRENT_SOURCE_DIR}/boards/${BOARD_DIR}
+    )
+endif()
 
 # Select one audio engine for each chip family
 if(CONFIG_IDF_TARGET_ESP32S3 OR CONFIG_IDF_TARGET_ESP32P4 OR CONFIG_IDF_TARGET_ESP32S31)
