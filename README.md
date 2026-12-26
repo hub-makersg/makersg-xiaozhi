@@ -16,7 +16,7 @@ Firmware mã nguồn mở biến bo màn hình ESP32-S3 2.8", 3.5" và 4.0" thà
 
 - **Hai nhân vật trong một máy.** Chọn MakerSG hoặc Đôi mắt trong cài đặt, hoặc nói "đổi sang Đôi mắt". Mỗi nhân vật có [21 biểu cảm](docs/makersg/images/bieu-cam.png), nền sáng và nền tối.
 - **Xoay màn theo chỗ đặt máy.** Bấm Xoay trong cài đặt hoặc nói "xoay màn hình", máy đổi bố cục cho cả chiều [ngang và dọc](docs/makersg/images/xoay-man.png), cảm ứng xoay theo và tắt máy vẫn nhớ.
-- **Nạp và cập nhật không cần cài phần mềm.** Nạp bo 2.8" ngay trên [makersg.com/project/8](https://makersg.com/project/8). Có bản mới thì máy báo trong cài đặt, bạn bấm mới cập nhật, xem [CAP-NHAT.md](docs/makersg/CAP-NHAT.md).
+- **Nạp và cập nhật không cần cài phần mềm.** Nạp cả ba cỡ màn ngay trên [makersg.com/project/10](https://makersg.com/project/10), có hướng dẫn từng bước. Có bản mới thì máy báo trong cài đặt, bạn bấm mới cập nhật, xem [CAP-NHAT.md](docs/makersg/CAP-NHAT.md).
 - **Tiếng Việt từ lúc bật máy.** Chữ trên màn và giọng thông báo đều là tiếng Việt, kể cả lúc cài Wi-Fi và báo pin yếu.
 - **Cài đặt bằng mã QR.** Quét một mã để vào Wi-Fi của máy, quét mã thứ hai để mở trang kích hoạt. Không phải gõ địa chỉ.
 - **Thấy được cuộc trò chuyện.** Câu bạn nói và câu máy trả lời hiện thành chữ. Câu dài tự chia đoạn ở dấu câu, không chạy ngang.
@@ -69,7 +69,9 @@ File zip nằm trong `releases/`. Đổi tên bo và tên bản theo bảng ở 
 
 ## Nạp firmware
 
-Thay `COM5` bằng cổng của máy bạn.
+**Cách dễ nhất:** mở [makersg.com/project/10](https://makersg.com/project/10) bằng Chrome hoặc Edge trên máy tính và làm theo từng bước. Nạp bằng cách này thì bắt đầu từ bước 5 bên dưới. "Cài mới" xoá firmware đang có, nên muốn giữ bản gốc của bo thì sao lưu theo bước 1 và 2 trước.
+
+**Nạp bằng `esptool`:** dùng cho bản bạn tự build. Thay `COM5` bằng cổng của máy bạn.
 
 1. Giữ BOOT, bấm RESET rồi thả BOOT để vào chế độ nạp.
 2. Sao lưu firmware gốc:

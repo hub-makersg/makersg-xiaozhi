@@ -2,7 +2,7 @@
 
 ## Nạp lần đầu bằng trình duyệt
 
-Mở [makersg.com/project/8](https://makersg.com/project/8) bằng Chrome hoặc Edge trên máy tính, cắm bo 2.8" bằng cáp USB-C rồi bấm **Nạp firmware**. Bo 3.5" và 4.0" nạp bằng `esptool`, xem README của từng bo.
+Mở [makersg.com/project/10](https://makersg.com/project/10) bằng Chrome hoặc Edge trên máy tính và làm theo từng bước trên trang: chọn cỡ màn, cắm cáp USB-C, chọn cách nạp, bấm nạp. Trang có đủ bản cho bo 2.8", 3.5" và 4.0". Không dùng được trình duyệt thì nạp bằng `esptool`, xem README của từng bo.
 
 - **Cài mới** xoá sạch bo, dùng cho lần đầu.
 - **Cập nhật** giữ Wi-Fi, kích hoạt và cài đặt.
