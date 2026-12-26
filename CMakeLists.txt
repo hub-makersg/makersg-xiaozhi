@@ -9,5 +9,6 @@ include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 # "Trim" the build. Include the minimal set of components, main, and anything it depends on.
 idf_build_set_property(MINIMAL_BUILD ON)
 
-set(PROJECT_VER "2.6.0")
+# Ba số đầu theo xiaozhi-esp32, số cuối là bản phát hành của MakerSG.
+set(PROJECT_VER "2.6.0.1")
 project(xiaozhi)

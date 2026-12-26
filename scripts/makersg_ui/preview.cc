@@ -23,7 +23,7 @@ static int failures = 0;
     } while (0)
 
 struct TestHost : Host {
-    int talk = 0, volume = 70, brightness = 85, done = 0, wifi = 0, active = 0, rotate = 0;
+    int talk = 0, volume = 70, brightness = 85, done = 0, wifi = 0, active = 0, rotate = 0, update = 0;
     std::function<void(bool)> theme;
     std::function<void(Character)> character;
     void OnTalk() override { ++talk; }
@@ -35,6 +35,7 @@ struct TestHost : Host {
     void OnCharacter(Character c) override { character(c); }
     void OnWifiSetup() override { ++wifi; }
     void OnRotate() override { ++rotate; }
+    void OnUpdate() override { ++update; }
     void OnActive() override { ++active; }
 };
 
@@ -346,6 +347,21 @@ int main(int argc, char** argv) {
                 ui->OpenSettings();
                 rig.Run(31000);
                 CHECK(!ui->settings_open());  // bỏ quên 30 giây thì tự thoát
+                // Có bản mới: chấm ở nút cài đặt, hỏi lại rồi mới cập nhật.
+                s.update = "2.6.0.2";
+                s.update_notes = "Loa rõ hơn khi vặn to, sửa lỗi mất Wi-Fi sau khi khởi động lại.";
+                shot("idle-update");
+                rig.Tap(rig.w - 48, 34);
+                shot("settings-update");
+                tap(strings.update);
+                CHECK(host.update == 0 && ui->settings_open());
+                shot("update");
+                tap(strings.update_later);
+                CHECK(host.update == 0 && ui->settings_open());
+                tap(strings.update);
+                tap(strings.update);
+                CHECK(host.update == 1 && !ui->settings_open());
+                s.update.clear();
                 // Đang mở cài đặt mà máy bị gọi thì phải thoát ra màn nghe.
                 ui->OpenSettings();
                 s.screen = Screen::kListening;

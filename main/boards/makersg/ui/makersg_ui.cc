@@ -59,6 +59,11 @@ const Strings kStringsVi = {
     .brightness = "Độ sáng",
     .background = "Nền",
     .rotate = "Xoay",
+    .update = "Cập nhật",
+    .update_title = "Có bản mới",
+    .update_body = "Mất khoảng một phút, đừng rút điện.",
+    .update_later = "Để sau",
+    .update_low = "Pin yếu, cắm sạc rồi cập nhật",
     .character = "Nhân vật",
     .server_title = "Chưa nối được máy chủ",
     .server_body = "Kiểm tra Wi-Fi có mạng không. Máy tự thử lại.",
@@ -102,6 +107,11 @@ const Strings kStringsEn = {
     .brightness = "Brightness",
     .background = "Theme",
     .rotate = "Rotate",
+    .update = "Update",
+    .update_title = "New version",
+    .update_body = "Takes about a minute, keep it powered.",
+    .update_later = "Later",
+    .update_low = "Battery low, charge first",
     .character = "Character",
     .server_title = "Server not reachable",
     .server_body = "Check that your Wi-Fi has internet. Retrying.",
@@ -274,6 +284,7 @@ void Ui::Resize(int width, int height) {
 
 void Ui::OpenSettings() {
     settings_ = true;
+    update_page_ = false;
     Render();
 }
 
@@ -330,7 +341,11 @@ void Ui::Render() {
             RenderNotice();
             break;
         case Screen::kSettings:
-            RenderSettings();
+            if (update_page_) {
+                RenderUpdate();
+            } else {
+                RenderSettings();
+            }
             break;
     }
     for (int i = layer_count_; i < kMaxLayers; ++i) {
@@ -518,6 +533,9 @@ void Ui::TopBar(const char* left, bool gear) {
         lv_obj_add_flag(hit, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_add_event_cb(hit, [](lv_event_t* e) { From(e)->OpenSettings(); }, LV_EVENT_CLICKED, this);
         Icon(hit, kIcons24[kIconSliders], pal_.fg, 14, 6);
+        if (!state_.update.empty()) {
+            Box(hit, 33, 4, 10, 10, pal_.sig, 5);  // có bản mới
+        }
     }
 }
 
@@ -1255,14 +1273,50 @@ void Ui::RenderNotice() {
 #endif
 }
 
-void Ui::RenderSettings() {
+void Ui::BackButton(lv_event_cb_t cb) {
     lv_obj_t* back = Plain(front_, 64, 44);
     lv_obj_add_flag(back, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_event_cb(back, [](lv_event_t* e) { From(e)->CloseSettings(); }, LV_EVENT_CLICKED, this);
+    lv_obj_add_event_cb(back, cb, LV_EVENT_CLICKED, this);
     Icon(back, kIcons24[kIconBack], pal_.fg, 10, 9);
+}
+
+void Ui::RenderUpdate() {
+    const auto later = [](lv_event_t* e) { From(e)->OpenSettings(); };
+    BackButton(later);
+    Label(front_, str_.update_title, kTitle, pal_.fg, 44, 5, w_ - 56);
+    Label(front_, ("MakerSG " + state_.update).c_str(), kBold20, pal_.br, 16, 48, w_ - 32);
+    const int h = shape_ == Shape::kPort || shape_ == Shape::kWide ? 60 : 46;
+    const int y = h_ - 12 - h;
+    const std::string body = state_.update_notes.empty() ? str_.update_body : std::string(str_.update_body) + "\n" + state_.update_notes;
+    lv_obj_t* l = Label(front_, body.c_str(), kHelp, pal_.fg, 16, 80, w_ - 32);
+    const int room = (y - 8 - 80) / 25 * 25;
+    if (TextHeight(body.c_str(), font(kHelp), w_ - 32) > room) {
+        lv_label_set_long_mode(l, LV_LABEL_LONG_MODE_DOTS);
+        lv_obj_set_height(l, room);
+    }
+    const int w = (w_ - 24 - 10) / 2;
+    Button(12, y, w, h, str_.update_later, -1, false, later);
+    Button(12 + w + 10, y, w, h, str_.update, -1, true, [](lv_event_t* e) {
+        Ui* ui = From(e);
+        ui->CloseSettings();
+        ui->host_->OnUpdate();
+    });
+}
+
+void Ui::RenderSettings() {
+    BackButton([](lv_event_t* e) { From(e)->CloseSettings(); });
     Label(front_, str_.settings, kTitle, pal_.fg, 44, 5, 130);
     const bool land = shape_ == Shape::kLand, slim = shape_ == Shape::kSlim, wide = shape_ == Shape::kWide;
-    if (!state_.network.empty() && !slim) {
+    if (!state_.update.empty()) {
+        const int w = land ? 76 : slim ? 82 : 104;
+        const int x = land ? 142 : w_ - 12 - w;
+        Button(x, 2, w, slim ? 34 : 38, str_.update, -1, true,
+               [](lv_event_t* e) {
+                   From(e)->update_page_ = true;
+                   From(e)->Render();
+               },
+               kBold16);
+    } else if (!state_.network.empty() && !slim) {
         const int x = land ? 138 : 168;
         lv_obj_t* l = Label(front_, state_.network.c_str(), kBold16, pal_.mut, x, 10, (land ? 216 : w_ - 12) - x, LV_TEXT_ALIGN_RIGHT);
         lv_label_set_long_mode(l, LV_LABEL_LONG_MODE_DOTS);

@@ -1398,7 +1398,7 @@ void Application::Reboot() {
     esp_restart();
 }
 
-bool Application::UpgradeFirmware(const std::string& url, const std::string& version) {
+bool Application::UpgradeFirmware(const std::string& url, const std::string& version, size_t size) {
     auto& board = Board::GetInstance();
     auto display = board.GetDisplay();
 
@@ -1435,7 +1435,7 @@ bool Application::UpgradeFirmware(const std::string& url, const std::string& ver
         Schedule([display, message = std::string(buffer)]() {
             display->SetChatMessage("system", message.c_str());
         });
-    });
+    }, size);
 
     if (!upgrade_success) {
         // Upgrade failed, restart audio service and continue running

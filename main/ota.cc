@@ -331,7 +331,7 @@ void Ota::MarkCurrentVersionValid() {
     }
 }
 
-bool Ota::Upgrade(const std::string& firmware_url, std::function<void(int progress, size_t speed)> callback) {
+bool Ota::Upgrade(const std::string& firmware_url, std::function<void(int progress, size_t speed)> callback, size_t expected_size) {
     ESP_LOGI(TAG, "Upgrading firmware from %s", firmware_url.c_str());
     esp_ota_handle_t update_handle = 0;
     auto update_partition = esp_ota_get_next_update_partition(NULL);
@@ -362,6 +362,9 @@ bool Ota::Upgrade(const std::string& firmware_url, std::function<void(int progre
     }
 
     size_t content_length = http->GetBodyLength();
+    if (content_length == 0) {
+        content_length = expected_size;
+    }
     if (content_length == 0) {
         ESP_LOGE(TAG, "Failed to get content length");
         return false;
@@ -438,6 +441,14 @@ bool Ota::Upgrade(const std::string& firmware_url, std::function<void(int progre
     }
     http->Close();
     heap_caps_free(buffer);
+
+    if (expected_size != 0 && total_read != expected_size) {
+        ESP_LOGE(TAG, "Downloaded %u bytes, expected %u", total_read, expected_size);
+        if (image_header_checked) {
+            esp_ota_abort(update_handle);
+        }
+        return false;
+    }
 
     esp_err_t err = esp_ota_end(update_handle);
     if (err != ESP_OK) {

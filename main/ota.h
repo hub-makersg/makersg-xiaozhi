@@ -33,7 +33,9 @@ public:
     bool HasActivationCode() { return has_activation_code_; }
     bool HasServerTime() { return has_server_time_; }
     bool StartUpgrade(std::function<void(int progress, size_t speed)> callback);
-    static bool Upgrade(const std::string& firmware_url, std::function<void(int progress, size_t speed)> callback);
+    // expected_size: known image size in bytes. Needed when the server answers with chunked
+    // encoding (no Content-Length); a download of any other size is rejected. 0 = unknown.
+    static bool Upgrade(const std::string& firmware_url, std::function<void(int progress, size_t speed)> callback, size_t expected_size = 0);
     void MarkCurrentVersionValid();
 
     const std::string& GetFirmwareVersion() const { return firmware_version_; }

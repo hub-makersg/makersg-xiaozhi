@@ -5,6 +5,7 @@
 #include <wifi_manager.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
 #include <cstring>
 #include <ctime>
@@ -19,6 +20,7 @@
 #include "board.h"
 #include "display/lvgl_display/lvgl_theme.h"
 #include "makersg_ui.h"
+#include "makersg_update.h"
 #include "mcp_server.h"
 #include "settings.h"
 #include "wifi_board.h"
@@ -199,6 +201,7 @@ public:
             Refresh();
             Dim();
         }
+        WatchUpdate();
         if (alarm) {
             auto& app = Application::GetInstance();
             app.Schedule([&app]() { app.PlaySound(Lang::Sounds::OGG_LOW_BATTERY); });
@@ -235,8 +238,21 @@ public:
         settings.SetInt("rotation", quarter);
     }
 
-    // Để người dùng đổi nhân vật và xoay màn bằng lời nói.
+    // Để người dùng đổi nhân vật, xoay màn và cập nhật bằng lời nói. Bản không cảm ứng chỉ có cách này.
     void RegisterTools() {
+        McpServer::GetInstance().AddTool("self.firmware.get_update",
+                                         "Version of the new MakerSG firmware waiting to be installed, or `none`.", PropertyList(),
+                                         [this](const PropertyList&) -> ReturnValue { return release_.version.empty() ? std::string("none") : release_.version; });
+        McpServer::GetInstance().AddTool("self.firmware.install_update",
+                                         "Install the waiting MakerSG firmware; the device restarts after about a minute. Ask the user and get a clear "
+                                         "yes before calling this.",
+                                         PropertyList(), [this](const PropertyList&) -> ReturnValue {
+                                             if (release_.version.empty()) {
+                                                 return false;
+                                             }
+                                             install_ = true;
+                                             return true;
+                                         });
         McpServer::GetInstance().AddTool("self.screen.rotate",
                                          "Rotate the screen. `mode` is `next` (turn 90 degrees), `flip` (upside down), `landscape` or `portrait`.",
                                          PropertyList({Property("mode", kPropertyTypeString)}), [this](const PropertyList& properties) -> ReturnValue {
@@ -455,6 +471,7 @@ private:
         Application::GetInstance().Schedule([this, character]() { SetCharacter(character); });
     }
 
+    void OnUpdate() override { install_ = true; }
     void OnRotate() override {
         Application::GetInstance().Schedule([this]() { SetRotation(quarter_ + 1); });
     }
@@ -464,6 +481,51 @@ private:
     void OnActive() override {
         idle_since_us_ = esp_timer_get_time();
         WakeBacklight();
+    }
+
+    // Gọi mỗi giây trong tác vụ chính. Hỏi bản mới sau khi máy rảnh nửa phút, rồi mỗi ngày một lần;
+    // người dùng đã đồng ý thì đợi máy rảnh mới cập nhật.
+    void WatchUpdate() {
+        auto& app = Application::GetInstance();
+        const int64_t now = esp_timer_get_time();
+        if (updating_ || app.GetDeviceState() != kDeviceStateIdle || !WifiManager::GetInstance().IsConnected()) {
+            return;
+        }
+        if (install_) {
+            install_ = false;
+            int level = 0;
+            bool charging = false, discharging = false;
+            if (Board::GetInstance().GetBatteryLevel(level, charging, discharging) && discharging && level <= 15) {
+                ShowNotification(strings_->update_low, 8000);
+                return;
+            }
+            updating_ = true;
+            makersg_update::RunTask([this, &app, release = release_]() {
+                // Thành công thì máy khởi động lại, không quay về đây.
+                app.UpgradeFirmware(release.url, release.version, release.size);
+                app.SetDeviceState(kDeviceStateIdle);
+                updating_ = false;
+            });
+            return;
+        }
+        if (now < next_check_us_ || now - idle_since_us_ < 30 * 1000000LL) {
+            return;
+        }
+        next_check_us_ = now + 60 * 60 * 1000000LL;  // hỏi không được thì một giờ sau hỏi lại
+        makersg_update::RunTask([this, &app]() {
+            auto found = makersg_update::Fetch(vietnamese_);
+            if (!found) {
+                return;
+            }
+            app.Schedule([this, release = *std::move(found)]() {
+                next_check_us_ = esp_timer_get_time() + 24 * 60 * 60 * 1000000LL;
+                DisplayLockGuard lock(this);
+                release_ = makersg_update::IsNewer(release.version, esp_app_get_description()->version) ? release : makersg_update::Release{};
+                st_.update = release_.version;
+                st_.update_notes = release_.notes;
+                Refresh();
+            });
+        });
     }
 
     void Turn(int quarter) {
@@ -510,4 +572,7 @@ private:
     int64_t idle_since_us_ = 0;
     bool battery_reminded_ = false;
     bool dimmed_ = false;
+    makersg_update::Release release_;  // bản mới đang chờ, chỉ tác vụ chính ghi
+    int64_t next_check_us_ = 0;
+    std::atomic<bool> install_ = false, updating_ = false;
 };

@@ -8,6 +8,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <variant>
 #include <vector>
 
 #define CONFIG_WAKE_WORD_DISPLAY_NAME "Hi,ESP"
@@ -19,7 +20,7 @@ enum DeviceState {
 
 struct esp_app_desc_t { char version[32]; };
 inline const esp_app_desc_t* esp_app_get_description() {
-    static const esp_app_desc_t d = {"2.6.0"};
+    static const esp_app_desc_t d = {"2.6.0.1"};
     return &d;
 }
 inline int64_t esp_timer_get_time() { return static_cast<int64_t>(lv_tick_get()) * 1000; }
@@ -79,6 +80,10 @@ struct Application {
     void ToggleChatState() { ++toggles; }
     void Schedule(std::function<void()> f) { queue.push_back(std::move(f)); }
     void PlaySound(std::string_view) { ++sounds; }
+    std::string upgraded;
+    size_t upgrade_size = 0;
+    bool UpgradeFirmware(const std::string& url, const std::string&, size_t size) { upgraded = url; upgrade_size = size; return false; }
+    void SetDeviceState(DeviceState s) { state = s; }
     void Drain() {
         auto q = std::move(queue);
         queue.clear();
@@ -148,14 +153,16 @@ struct Property {
 };
 struct PropertyList {
     std::vector<Property> p;
+    PropertyList() = default;
     PropertyList(std::vector<Property> x) : p(std::move(x)) {}
     const Property& operator[](const std::string&) const { return p[0]; }
 };
-using ReturnValue = bool;
+using ReturnValue = std::variant<bool, std::string>;
 struct McpServer {
     static McpServer& GetInstance() { static McpServer m; return m; }
-    std::function<ReturnValue(const PropertyList&)> tool, rotate;
+    std::map<std::string, std::function<ReturnValue(const PropertyList&)>> tools;
+    bool Call(const std::string& n, const PropertyList& p = {}) { return std::get<bool>(tools.at(n)(p)); }
     void AddTool(const std::string& n, const std::string&, const PropertyList&, std::function<ReturnValue(const PropertyList&)> f) {
-        (n == "self.screen.rotate" ? rotate : tool) = std::move(f);
+        tools[n] = std::move(f);
     }
 };

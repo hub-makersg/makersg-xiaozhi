@@ -712,6 +712,15 @@ config WIFI_CONFIG_AP_PREFIX
     help
         The hotspot is named "<prefix>-<last 2 MAC bytes>". Also used as the DHCP hostname.
 
+config MAKERSG_UPDATE_URL
+    string "MakerSG firmware update address"
+    default "https://makersg.com/firmware/xiaozhi" if BOARD_TYPE_MAKERSG_S3_LCD_2_8 || BOARD_TYPE_MAKERSG_S3_LCD_3_5 || BOARD_TYPE_MAKERSG_S3_LCD_4_0
+    default ""
+    help
+        The box reads "<address>/ota/<build name>.json" once a day and offers the
+        release in Settings. It never installs without the user's consent.
+        Leave empty in your own builds to turn the check off.
+
 config MAKERSG_BOARD_TOUCH
     bool "MakerSG board has a touch panel"
     default y

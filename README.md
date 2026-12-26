@@ -16,6 +16,7 @@ Firmware mã nguồn mở biến bo màn hình ESP32-S3 2.8", 3.5" và 4.0" thà
 
 - **Hai nhân vật trong một máy.** Chọn MakerSG hoặc Đôi mắt trong cài đặt, hoặc nói "đổi sang Đôi mắt". Mỗi nhân vật có [21 biểu cảm](docs/makersg/images/bieu-cam.png), nền sáng và nền tối.
 - **Xoay màn theo chỗ đặt máy.** Bấm Xoay trong cài đặt hoặc nói "xoay màn hình", máy đổi bố cục cho cả chiều [ngang và dọc](docs/makersg/images/xoay-man.png), cảm ứng xoay theo và tắt máy vẫn nhớ.
+- **Nạp và cập nhật không cần cài phần mềm.** Nạp bo 2.8" ngay trên [makersg.com/project/8](https://makersg.com/project/8). Có bản mới thì máy báo trong cài đặt, bạn bấm mới cập nhật, xem [CAP-NHAT.md](docs/makersg/CAP-NHAT.md).
 - **Tiếng Việt từ lúc bật máy.** Chữ trên màn và giọng thông báo đều là tiếng Việt, kể cả lúc cài Wi-Fi và báo pin yếu.
 - **Cài đặt bằng mã QR.** Quét một mã để vào Wi-Fi của máy, quét mã thứ hai để mở trang kích hoạt. Không phải gõ địa chỉ.
 - **Thấy được cuộc trò chuyện.** Câu bạn nói và câu máy trả lời hiện thành chữ. Câu dài tự chia đoạn ở dấu câu, không chạy ngang.

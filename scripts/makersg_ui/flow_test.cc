@@ -8,6 +8,15 @@ using makersg_ui::Screen;
 
 int FlowTest();
 
+// Bản giả của makersg_update.cc: chạy ngay, trả lời theo biến này.
+static std::optional<makersg_update::Release> server_answer;
+static int asked = 0;
+std::optional<makersg_update::Release> makersg_update::Fetch(bool) {
+    ++asked;
+    return server_answer;
+}
+void makersg_update::RunTask(std::function<void()> work) { work(); }
+
 namespace {
 int bad = 0;
 #define CHECK(x)                                             \
@@ -195,12 +204,53 @@ int FlowTest() {
         PropertyList args({Property("character", kPropertyTypeString)});
         CHECK(S(d).character == Character::kHexagon && S(d).dark);
         args.p[0].v = "eyes";
-        CHECK(McpServer::GetInstance().tool(args));
+        CHECK(McpServer::GetInstance().Call("self.screen.set_character", args));
         CHECK(S(d).character == Character::kEyes && S(d).dark);
         args.p[0].v = "xe tăng";
-        CHECK(!McpServer::GetInstance().tool(args));
+        CHECK(!McpServer::GetInstance().Call("self.screen.set_character", args));
         CHECK(Settings::Store()["makersg_uicharacter"] == "eyes");
         app.Drain();
+
+        // Cập nhật: hỏi khi máy rảnh nửa phút, chỉ cài khi người dùng đồng ý
+        using makersg_update::IsNewer;
+        CHECK(IsNewer("2.6.0.2", "2.6.0.1") && IsNewer("2.7.0", "2.6.0.9") && IsNewer("2.6.0.1", "2.6.0") && IsNewer("2.10.0", "2.9.9"));
+        CHECK(!IsNewer("2.6.0.1", "2.6.0.1") && !IsNewer("2.6.0", "2.6.0.1") && !IsNewer("", "2.6.0") && !IsNewer("3.x", "2.6.0") && !IsNewer("3..1", "2.6.0"));
+        auto& mcp = McpServer::GetInstance();
+        const auto second = [&](int n) {
+            for (int i = 0; i < n; ++i) {
+                lv_tick_inc(1000);
+                d.UpdateStatusBar();
+                app.Drain();
+            }
+        };
+        server_answer.reset();
+        Idle(d);
+        second(3700);
+        CHECK(asked > 0 && S(d).update.empty());  // máy chủ không trả lời thì thôi, giờ sau hỏi lại
+        asked = 0;
+        server_answer = makersg_update::Release{"2.6.0.1", "https://makersg.com/firmware/xiaozhi/x.bin", 10, ""};
+        second(3700);
+        CHECK(asked == 1 && S(d).update.empty());  // đang dùng bản mới nhất
+        server_answer = makersg_update::Release{"2.6.0.2", "https://makersg.com/firmware/xiaozhi/y.bin", 3207488, "Loa rõ hơn."};
+        second(3700);
+        CHECK(asked == 1);  // hỏi được rồi thì mai mới hỏi lại
+        CHECK(!mcp.Call("self.firmware.install_update"));
+        second(24 * 3600);
+        CHECK(asked == 2 && S(d).update == "2.6.0.2" && S(d).update_notes == "Loa rõ hơn." && app.upgraded.empty());
+        CHECK(std::get<std::string>(mcp.tools.at("self.firmware.get_update")({})) == "2.6.0.2");
+        app.state = kDeviceStateSpeaking;
+        CHECK(mcp.Call("self.firmware.install_update"));
+        second(3);
+        CHECK(app.upgraded.empty());  // đang nói thì đợi
+        Idle(d);
+        board.level = 9;
+        second(1);
+        CHECK(app.upgraded.empty() && S(d).date == makersg_ui::kStringsVi.update_low);  // pin yếu thì không cài
+        board.level = 80;
+        d.host_for_test().OnUpdate();
+        second(1);
+        CHECK(app.upgraded == "https://makersg.com/firmware/xiaozhi/y.bin" && app.upgrade_size == 3207488 && app.state == kDeviceStateIdle);
+        second(10);
 
         // Xoay màn: bằng nút, bằng lời nói, và lưu lại
         d.host_for_test().OnRotate();
@@ -216,7 +266,7 @@ int FlowTest() {
         CHECK(full == 1);
         CHECK(Settings::Store()["makersg_uirotation"] == "1");
         PropertyList turn({Property("mode", kPropertyTypeString)});
-        const auto say = [&](const char* mode) { turn.p[0].v = mode; return McpServer::GetInstance().rotate(turn); };
+        const auto say = [&](const char* mode) { turn.p[0].v = mode; return McpServer::GetInstance().Call("self.screen.rotate", turn); };
         CHECK(say("landscape") && lv_display_get_rotation(disp) == LV_DISPLAY_ROTATION_180 && d.width_ == 320);
         CHECK(say("landscape") && lv_display_get_rotation(disp) == LV_DISPLAY_ROTATION_180);
         CHECK(say("flip") && lv_display_get_rotation(disp) == LV_DISPLAY_ROTATION_0);

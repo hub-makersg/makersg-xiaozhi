@@ -61,6 +61,11 @@ struct Strings {
     const char* brightness;
     const char* background;
     const char* rotate;
+    const char* update;        // nút cập nhật firmware
+    const char* update_title;
+    const char* update_body;   // lời dặn, đứng trước phần "có gì mới"
+    const char* update_later;
+    const char* update_low;    // pin không đủ để cập nhật
     const char* character;
     const char* server_title;  // chưa nối được máy chủ
     const char* server_body;
@@ -93,6 +98,8 @@ struct State {
     bool wifi = false;
     std::string network;        // tên Wi-Fi đang nối, hiện trong cài đặt
     bool muted = false;
+    std::string update;         // số bản mới, rỗng là không có
+    std::string update_notes;
 
     bool operator==(const State&) const = default;
 };
@@ -109,6 +116,7 @@ public:
     virtual void OnTheme(bool dark) = 0;
     virtual void OnCharacter(Character character) = 0;
     virtual void OnWifiSetup() = 0;
+    virtual void OnUpdate() = 0;  // người dùng đồng ý cập nhật
     virtual void OnRotate() = 0;  // xoay màn thêm 90 độ
     virtual void OnActive() = 0;  // người dùng vừa chạm màn
 };
@@ -159,6 +167,8 @@ private:
     void RenderTalk(bool listening);
     void RenderNotice();
     void RenderSettings();
+    void RenderUpdate();
+    void BackButton(lv_event_cb_t cb);
 
     void TopBar(const char* left, bool gear);
     void Chip(int icon, const char* text, lv_color_t color);
@@ -209,6 +219,7 @@ private:
     Host* const host_;
     State state_;
     bool settings_ = false;
+    bool update_page_ = false;  // trang hỏi cập nhật, nằm trong cài đặt
     Palette pal_ = {};
     lv_obj_t* root_ = nullptr;
     lv_obj_t* back_ = nullptr;   // nền, sàn
