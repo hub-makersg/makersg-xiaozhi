@@ -20,7 +20,7 @@ Giao diện dùng chung cho ba cỡ màn: [GIAO-DIEN.md](../../../../docs/makers
 | 24/12/2026 | mã khởi đầu | chưa build, chưa nạp lên bo |
 | 24/12/2026 | cả hai bản, thêm LED, đo pin, cảm ứng lỗi không treo máy | chưa build (máy chưa có ESP-IDF 6), chưa nạp lên bo. File board qua kiểm cú pháp bằng trình biên dịch của ESP-IDF 5.5.1 |
 | 24/12/2026 | cả hai bản, commit `c1108dad`, tiếng Việt | build được bằng ESP-IDF 6.1.1, không có cảnh báo; phân vùng ứng dụng còn trống 33%. Chưa nạp lên bo |
-| 26/12/2026 | `s3-lcd-4.0-touch`, `s3-lcd-4.0`, tiếng Việt, giao diện MakerSG (MakerSG, Đôi mắt), xoay màn bốn hướng | build được bằng ESP-IDF 6.1.1. `xiaozhi.bin` 3.207.856 và 3.198.960 byte, phân vùng ứng dụng còn trống 22%. Giao diện đã chạy thử trên máy tính. Bản cảm ứng đã nạp lên bo ES3C40P: khởi động được, nhận chip cảm ứng và ES8311, phát Wi-Fi cài đặt. Người dùng xác nhận hình và cảm ứng đúng ở cả bốn hướng xoay. Đã nối Wi-Fi, kích hoạt và trả lời bằng tiếng Việt |
+| 26/12/2026 | `s3-lcd-4.0-touch`, `s3-lcd-4.0`, tiếng Việt, giao diện MakerSG (MakerSG, Đôi mắt), xoay màn bốn hướng | build được bằng ESP-IDF 6.1.1. `xiaozhi.bin` 3.207.488 và 3.198.576 byte, phân vùng ứng dụng còn trống 22%. Giao diện đã chạy thử trên máy tính. Bản cảm ứng đã nạp lên bo ES3C40P: khởi động được, nhận chip cảm ứng và ES8311, phát Wi-Fi cài đặt. Người dùng xác nhận hình và cảm ứng đúng ở cả bốn hướng xoay. Đã nối Wi-Fi, kích hoạt và trả lời bằng tiếng Việt |
 
 ## Bảng chân
 

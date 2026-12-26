@@ -23,7 +23,7 @@ Giao diện dùng chung cho ba cỡ màn: [GIAO-DIEN.md](../../../../docs/makers
 | 24/12/2026 | cả hai bản, thêm LED, đo pin, cảm ứng lỗi không treo máy | chưa build (máy chưa có ESP-IDF 6), chưa nạp lên bo. Riêng file board biên dịch được bằng trình biên dịch của ESP-IDF 5.5.1, không có cảnh báo |
 | 24/12/2026 | `s3-lcd-3.5-touch`, tiếng Việt | build được bằng ESP-IDF 6.1.1, không có cảnh báo biên dịch. `xiaozhi.bin` 2.766.864 byte, phân vùng ứng dụng còn trống 33%. Chưa nạp lên bo |
 | 24/12/2026 | `s3-lcd-3.5`, tiếng Việt | build được bằng ESP-IDF 6.1.1, không có cảnh báo biên dịch. `xiaozhi.bin` 2.765.360 byte, phân vùng ứng dụng còn trống 33%. Chưa nạp lên bo |
-| 26/12/2026 | `s3-lcd-3.5-touch`, `s3-lcd-3.5`, tiếng Việt, giao diện MakerSG (MakerSG, Đôi mắt), xoay màn bốn hướng | build được bằng ESP-IDF 6.1.1. `xiaozhi.bin` 3.219.760 và 3.218.288 byte, phân vùng ứng dụng còn trống 22%. Giao diện đã chạy thử trên máy tính. Chưa nạp lên bo. Bản này xoay màn bằng phần mềm và giảm bộ đệm vẽ từ 80 xuống 40 dòng, cần xem độ mượt trên bo |
+| 26/12/2026 | `s3-lcd-3.5-touch`, `s3-lcd-3.5`, tiếng Việt, giao diện MakerSG (MakerSG, Đôi mắt), xoay màn bốn hướng | build được bằng ESP-IDF 6.1.1. `xiaozhi.bin` 3.219.376 và 3.217.920 byte, phân vùng ứng dụng còn trống 22%. Giao diện đã chạy thử trên máy tính. Chưa nạp lên bo. Bản này xoay màn bằng phần mềm và giảm bộ đệm vẽ từ 80 xuống 40 dòng, cần xem độ mượt trên bo |
 
 ## Bảng chân
 
